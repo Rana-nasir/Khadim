@@ -4,9 +4,57 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>خادم</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#111;color:#eee}
+header{background:#1d5c3a;padding:14px;text-align:center;font-size:22px}
+#box{padding:12px;height:55vh;overflow:auto}
+.msg{background:#222;margin:6px 0;padding:8px;border-radius:8px}
+.msg b{color:#7ee2a8}
+input,button{padding:12px;font-size:16px;border-radius:8px;border:0;margin:4px}
+input{width:90%}
+button{background:#1d5c3a;color:#fff;width:94%}
+.row{display:flex}.row input{flex:1}.row button{width:80px}
+</style>
 </head>
 <body>
-<h1>خادم</h1>
-<p>حضور، خادم حاضر ہے۔</p>
+<header>خادم</header>
+<div id="login">
+<input id="name" placeholder="اپنا نام لکھیں">
+<input id="phone" placeholder="موبائل نمبر لکھیں">
+<button onclick="join()">داخل ہوں</button>
+</div>
+<div id="chat" style="display:none">
+<div id="box"></div>
+<div class="row">
+<input id="text" placeholder="پیغام لکھیں">
+<button onclick="send()">بھیجیں</button>
+</div>
+</div>
+<script>
+const URL_="https://nbnrmxethdthbadddyhd.supabase.co";
+const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
+const H={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
+let me=JSON.parse(localStorage.getItem("khadim")||"null");
+async function join(){
+  let username=document.getElementById("name").value.trim();
+  let phone=document.getElementById("phone").value.trim();
+  if(!username||!phone){alert("نام اور نمبر دونوں لکھیں");return}
+  await fetch(URL_+"/rest/v1/profiles",{method:"POST",headers:{...H,"Prefer":"resolution=ignore-duplicates"},body:JSON.stringify({username,phone})});
+  me={username,phone};localStorage.setItem("khadim",JSON.stringify(me));show();
+}
+function show(){document.getElementById("login").style.display="none";document.getElementById("chat").style.display="block";load();setInterval(load,4000)}
+async function load(){
+  let r=await fetch(URL_+"/rest/v1/public_messages?select=*&order=created_at.asc&limit=100",{headers:H});
+  let data=await r.json();let box=document.getElementById("box");box.innerHTML="";
+  data.forEach(m=>{let d=document.createElement("div");d.className="msg";d.innerHTML="<b></b><br><span></span>";d.querySelector("b").textContent=m.username;d.querySelector("span").textContent=m.message;box.appendChild(d)});
+  box.scrollTop=box.scrollHeight;
+}
+async function send(){
+  let t=document.getElementById("text");let message=t.value.trim();if(!message)return;
+  await fetch(URL_+"/rest/v1/public_messages",{method:"POST",headers:H,body:JSON.stringify({username:me.username,phone:me.phone,message})});
+  t.value="";load();
+}
+if(me)show();
+</script>
 </body>
 </html>
