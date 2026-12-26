@@ -7,57 +7,100 @@
 <style>
 body{font-family:sans-serif;margin:0;background:#111;color:#eee}
 header{background:#1d5c3a;padding:14px;text-align:center;font-size:22px}
-#box{padding:12px;height:55vh;overflow:auto}
+#box{padding:12px;height:50vh;overflow:auto}
 .msg{background:#222;margin:6px 0;padding:8px;border-radius:8px}
 .msg b{color:#7ee2a8}
 input,button{padding:12px;font-size:16px;border-radius:8px;border:0;margin:4px}
 input{width:90%}
-button{background:#1d5c3a;color:#fff;width:94%}
+button{background:#1d5c3a;color:#fff}
 .row{display:flex}.row input{flex:1}.row button{width:80px}
+.tabs{display:flex}.tabs button{flex:1;background:#333}
+.person{background:#222;margin:6px;padding:12px;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
 <header>Khadim</header>
 <div id="login">
-<input id="name" placeholder="Enter your name">
-<input id="phone" placeholder="Enter mobile number">
-<button onclick="join()">Join</button>
+<input id="name" placeholder="Your name">
+<input id="phone" placeholder="Mobile number">
+<button onclick="join()" style="width:94%">Join Khadim</button>
 </div>
-<div id="chat" style="display:none">
+<div id="app" style="display:none">
+<div class="tabs">
+<button onclick="showPublic()">Public</button>
+<button onclick="showPeople()">People</button>
+</div>
+<h3 id="title" style="text-align:center">Public Chat</h3>
 <div id="box"></div>
-<div class="row">
-<input id="text" placeholder="Type a message">
+<div class="row" id="sendRow">
+<input id="text" placeholder="Type message">
 <button onclick="send()">Send</button>
 </div>
 </div>
 <script>
-const URL_="https://nbnrmxethdthbadddyhd.supabase.co";
-const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
+const URL_="https://gqrrtujxwwnlnxujbq.supabase.co/rest/v1/";
+const KEY="sb_publishable_QyU4m6E3wW3kM5s4h1p_4c";
 const H={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
-let me=JSON.parse(localStorage.getItem("khadim")||"null");
+let meName=localStorage.getItem("kname")||"";
+let mePhone=localStorage.getItem("kphone")||"";
+let mode="public", otherPhone="", otherName="";
+function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML}
 async function join(){
-  let username=document.getElementById("name").value.trim();
-  let phone=document.getElementById("phone").value.trim();
-  if(!username||!phone){alert("Please enter name and number");return}
-  let r=await fetch(URL_+"/rest/v1/profiles",{method:"POST",headers:{...H,"Prefer":"resolution=ignore-duplicates"},body:JSON.stringify({username,phone})});
-  if(!r.ok)alert("Join error: "+await r.text());
-  me={username,phone};localStorage.setItem("khadim",JSON.stringify(me));show();
+meName=document.getElementById("name").value.trim();
+mePhone=document.getElementById("phone").value.replace(/[^0-9]/g,"");
+if(!meName||!mePhone){alert("Name and mobile number likhein");return}
+localStorage.setItem("kname",meName);localStorage.setItem("kphone",mePhone);
+await fetch(URL_+"profiles?on_conflict=phone",{method:"POST",headers:{...H,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({phone:mePhone,username:meName})});
+start();
 }
-function show(){document.getElementById("login").style.display="none";document.getElementById("chat").style.display="block";load();setInterval(load,4000)}
-async function load(){
-  let r=await fetch(URL_+"/rest/v1/public_messages?select=*&order=created_at.asc&limit=100",{headers:H});
-  if(!r.ok){console.log(await r.text());return}
-  let data=await r.json();let box=document.getElementById("box");box.innerHTML="";
-  data.forEach(m=>{let d=document.createElement("div");d.className="msg";d.innerHTML="<b></b><br><span></span>";d.querySelector("b").textContent=m.username;d.querySelector("span").textContent=m.message;box.appendChild(d)});
-  box.scrollTop=box.scrollHeight;
+function start(){
+document.getElementById("login").style.display="none";
+document.getElementById("app").style.display="block";
+showPublic();
+}
+async function showPublic(){
+mode="public";otherPhone="";
+document.getElementById("title").textContent="Public Chat";
+document.getElementById("sendRow").style.display="flex";
+let r=await fetch(URL_+"public_messages?select=*&order=created_at.asc",{headers:H});
+let data=await r.json();
+document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+esc(m.username)+"</b><br>"+esc(m.message)+"</div>").join("");
+}
+async function showPeople(){
+mode="people";
+document.getElementById("title").textContent="People";
+document.getElementById("sendRow").style.display="none";
+let r=await fetch(URL_+"profiles?select=*&username=not.is.null",{headers:H});
+let data=await r.json();
+let list=data.filter(p=>p.phone!==mePhone);
+document.getElementById("box").innerHTML=list.length?list.map(p=>"<div class='person' onclick=\"openPrivate('"+p.phone+"','"+esc(p.username)+"')\"><b>"+esc(p.username)+"</b><br>"+esc(p.phone)+"</div>").join(""):"<p>No people yet. Link kisi dost ko bhejein.</p>";
+}
+async function openPrivate(phone,name){
+mode="private";otherPhone=phone;otherName=name;
+document.getElementById("title").textContent=name;
+document.getElementById("sendRow").style.display="flex";
+let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
+let r=await fetch(URL_+q,{headers:H});
+let data=await r.json();
+document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+(m.sender_phone===mePhone?esc(meName):esc(otherName))+"</b><br>"+esc(m.encrypted_message)+"</div>").join("");
 }
 async function send(){
-  let t=document.getElementById("text");let message=t.value.trim();if(!message)return;
-  let r=await fetch(URL_+"/rest/v1/public_messages",{method:"POST",headers:H,body:JSON.stringify({username:me.username,phone:me.phone,message})});
-  if(!r.ok){alert("Send error: "+await r.text());return}
-  t.value="";load();
+let t=document.getElementById("text").value.trim();if(!t)return;
+let r;
+if(mode==="private"){
+r=await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:t})});
+}else{
+r=await fetch(URL_+"public_messages",{method:"POST",headers:H,body:JSON.stringify({username:meName,phone:mePhone,message:t})});
 }
-if(me)show();
+if(!r.ok){alert("Error: "+await r.text());return}
+document.getElementById("text").value="";
+if(mode==="private")openPrivate(otherPhone,otherName);else showPublic();
+}
+if(meName&&mePhone){
+document.getElementById("name").value=meName;
+document.getElementById("phone").value=mePhone;
+}
+setInterval(()=>{if(mode==="public")showPublic();if(mode==="private")openPrivate(otherPhone,otherName)},5000);
 </script>
 </body>
 </html>
