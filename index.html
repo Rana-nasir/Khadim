@@ -6,30 +6,32 @@
 <title>Khadim</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:sans-serif;margin:0;background:#111;color:#eee;height:100dvh;display:flex;flex-direction:column}
-header{background:#1d5c3a;padding:12px;text-align:center;font-size:22px}
+body{font-family:sans-serif;margin:0;background:#ece5dd;color:#111;height:100dvh;display:flex;flex-direction:column}
+header{background:#0b5ed7;color:#fff;padding:14px;font-size:22px;font-weight:bold;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 #app{flex:1;display:none;flex-direction:column;min-height:0}
-#box{padding:12px;flex:1;overflow:auto}
-.msg{background:#222;margin:6px 40px 6px 0;padding:8px;border-radius:8px;word-wrap:break-word}
-.me{background:#14532d;margin:6px 0 6px 40px}
-.msg b{color:#7ee2a8}
-.msg small{color:#aaa}
+#box{padding:12px;flex:1;overflow:auto;background:#ece5dd}
+.msg{background:#fff;margin:6px 60px 6px 0;padding:8px 10px;border-radius:0 8px 8px 8px;box-shadow:0 1px 1px rgba(0,0,0,.2);word-wrap:break-word;max-width:85%}
+.me{background:#dbeafe;margin:6px 0 6px auto;border-radius:8px 0 8px 8px}
+.msg b{color:#0b5ed7}
+.msg small{color:#667781;float:right;margin-left:10px}
 .msg img{max-width:100%;border-radius:8px}
-.msg button{padding:4px 8px;font-size:13px;margin:4px 2px 0 0;background:#333}
-input,button{padding:12px;font-size:16px;border-radius:8px;border:0;margin:4px}
-input{width:90%}
-button{background:#1d5c3a;color:#fff}
-.row{display:flex}
+.msg button{padding:3px 8px;font-size:12px;margin:4px 2px 0 0;background:#e7f0fe;color:#0b5ed7;border-radius:12px}
+input,button{padding:12px;font-size:16px;border-radius:24px;border:0;margin:4px}
+input{width:90%;background:#fff}
+button{background:#0b5ed7;color:#fff}
+.row{display:flex;align-items:center;background:#f0f2f5;padding:4px}
 .row input{flex:1;min-width:0}
-.row button{width:64px}
-.tabs{display:flex}
-.tabs button{flex:1;background:#333;padding:10px 4px}
-.person{background:#222;margin:6px;padding:12px;border-radius:8px;cursor:pointer}
-.person button{padding:6px 10px;font-size:14px;background:#7f1d1d;float:right}
-.person img{width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-right:8px}
-#replyBar{display:none;background:#333;padding:8px;margin:4px;border-radius:8px}
-#status{text-align:center;color:#7ee2a8;min-height:20px}
-.tick{color:#38bdf8}
+.row button{width:48px;height:48px;border-radius:50%;padding:0}
+.tabs{display:flex;background:#0b5ed7}
+.tabs button{flex:1;background:transparent;color:#dbeafe;padding:10px 4px;border-radius:0;margin:0;font-weight:bold}
+.person{background:#fff;margin:0;padding:12px;border-bottom:1px solid #e9edef;cursor:pointer}
+.person button{padding:6px 10px;font-size:14px;background:#fee2e2;color:#b91c1c;float:right;border-radius:12px}
+.person img{width:48px;height:48px;border-radius:50%;vertical-align:middle;margin-right:10px}
+#replyBar{display:none;background:#fff;padding:8px;margin:4px;border-left:4px solid #0b5ed7;border-radius:8px}
+#status{text-align:center;color:#0b5ed7;min-height:20px;background:#ece5dd}
+#title{background:#0b5ed7;color:#fff;margin:0;padding:8px;text-align:left}
+.tick{color:#0b5ed7}
+#login{padding:16px}
 </style>
 </head>
 <body>
@@ -47,14 +49,14 @@ button{background:#1d5c3a;color:#fff}
 <button onclick="document.getElementById('photoFile').click()">📷 Photo</button>
 <button onclick="logout()">Logout</button>
 </div>
-<h3 id="title" style="text-align:center;margin:8px">Public Chat</h3>
+<h3 id="title">Public Chat</h3>
 <div id="status"></div>
 <div id="box"></div>
 <div id="replyBar"></div>
 <div class="row" id="sendRow">
 <button onclick="document.getElementById('imgFile').click()">🖼</button>
-<input id="text" placeholder="Type message" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
-<button onclick="send()">Send</button>
+<input id="text" placeholder="Message" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
+<button onclick="send()">➤</button>
 </div>
 </div>
 <input type="file" id="imgFile" accept="image/*" style="display:none" onchange="sendImage(this)">
@@ -121,9 +123,7 @@ start();
 function start(){
 document.getElementById("login").style.display="none";
 document.getElementById("app").style.display="flex";
-heartbeat();
-showPublic();
-checkUnread();
+heartbeat();showPublic();checkUnread();
 }
 function logout(){
 patchMe({typing_to:null});
@@ -220,7 +220,7 @@ showPeople();
 function unblockAll(){blocked=[];localStorage.setItem("kblocked","[]");showPeople()}
 async function openPrivate(phone,nameEnc){
 mode="private";otherPhone=phone;otherName=decodeURIComponent(nameEnc);
-document.getElementById("title").textContent="🔒 "+otherName;
+document.getElementById("title").textContent=otherName;
 document.getElementById("sendRow").style.display="flex";
 await fetch(URL_+"private_messages?sender_phone=eq."+otherPhone+"&receiver_phone=eq."+mePhone+"&seen_at=is.null",{method:"PATCH",headers:H,body:JSON.stringify({seen_at:new Date().toISOString()})});
 let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
@@ -229,8 +229,7 @@ let data=await r.json();
 if(!Array.isArray(data))return;
 draw(data.map(m=>msgHtml(m,m.sender_phone===mePhone?meName:otherName,m.encrypted_message,m.sender_phone===mePhone,"private_messages")).join("")||"<p>No messages yet</p>");
 localStorage.setItem("kseen_"+otherPhone,Date.now());
-checkUnread();
-showStatus();
+checkUnread();showStatus();
 }
 function setReply(enc){
 replyTo=decodeURIComponent(enc);
