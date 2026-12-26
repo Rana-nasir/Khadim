@@ -64,7 +64,7 @@ document.getElementById("title").textContent="Public Chat";
 document.getElementById("sendRow").style.display="flex";
 let r=await fetch(URL_+"public_messages?select=*&order=created_at.asc",{headers:H});
 let data=await r.json();
-document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+esc(m.username)+"</b><br>"+esc(m.message)+"</div>").join("");
+document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+esc(m.username)+"</b><br>"++"</div>").join("");
 }
 async function showPeople(){
 mode="people";
