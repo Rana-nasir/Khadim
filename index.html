@@ -20,6 +20,7 @@ button{background:#1d5c3a;color:#fff}
 .person{background:#222;margin:6px;padding:12px;border-radius:8px;cursor:pointer}
 .person button{padding:6px 10px;font-size:14px;background:#7f1d1d;float:right}
 #replyBar{display:none;background:#333;padding:8px;margin:4px;border-radius:8px}
+#status{text-align:center;color:#7ee2a8;min-height:20px}
 </style>
 </head>
 <body>
@@ -36,11 +37,12 @@ button{background:#1d5c3a;color:#fff}
 <button onclick="showPeople()">People <span id="badge"></span></button>
 <button onclick="logout()">Logout</button>
 </div>
-<h3 id="title" style="text-align:center">Public Chat</h3>
+<h3 id="title" style="text-align:center;margin:8px">Public Chat</h3>
+<div id="status"></div>
 <div id="box"></div>
 <div id="replyBar"></div>
 <div class="row" id="sendRow">
-<input id="text" placeholder="Type message" onkeydown="if(event.key=='Enter')send()">
+<input id="text" placeholder="Type message" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
 <button onclick="send()">Send</button>
 </div>
 </div>
@@ -49,27 +51,49 @@ const URL_="https://nbnrmxethdthbadddyhd.supabase.co/rest/v1/";
 const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
 const H={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
 let meName=localStorage.getItem("kname")||"",mePhone=localStorage.getItem("kphone")||"";
-let mode="public",otherPhone="",otherName="",replyTo="",lastHtml="";
+let mode="public",otherPhone="",otherName="",replyTo="",lastHtml="",typingTimer=null;
 let blocked=JSON.parse(localStorage.getItem("kblocked")||"[]");
-const badWords=["gali1","gali2"]; // yahan apne mana alfaz likhein
+const badWords=["gali1","gali2"];
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML}
 function when(t){let d=new Date(t);return d.toLocaleDateString()+" "+d.toLocaleTimeString()}
+function isOnline(p){return p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<12000)}
+function seenText(p){return isOnline(p)?"🟢 Online":(p.last_seen?"Last seen "+when(p.last_seen):"⚪ Offline")}
 function scrollDown(){let b=document.getElementById("box");b.scrollTop=b.scrollHeight}
 function draw(html){if(html!==lastHtml){lastHtml=html;document.getElementById("box").innerHTML=html;scrollDown()}}
+async function patchMe(data){if(!mePhone)return;await fetch(URL_+"profiles?phone=eq."+mePhone,{method:"PATCH",headers:H,body:JSON.stringify(data)})}
+function heartbeat(){patchMe({last_seen:new Date().toISOString()})}
+function typing(){
+patchMe({typing_to:mode==="private"?otherPhone:"public",last_seen:new Date().toISOString()});
+clearTimeout(typingTimer);typingTimer=setTimeout(()=>patchMe({typing_to:null}),3000);
+}
 async function join(){
 meName=document.getElementById("name").value.trim();
 mePhone=document.getElementById("phone").value.replace(/[^0-9]/g,"");
 if(!meName||!mePhone){alert("Name and mobile number likhein");return}
 localStorage.setItem("kname",meName);localStorage.setItem("kphone",mePhone);
-await fetch(URL_+"profiles?on_conflict=phone",{method:"POST",headers:{...H,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({phone:mePhone,username:meName})});
+await fetch(URL_+"profiles?on_conflict=phone",{method:"POST",headers:{...H,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({phone:mePhone,username:meName,last_seen:new Date().toISOString()})});
 start();
 }
-function start(){document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";showPublic();checkUnread()}
-function logout(){localStorage.removeItem("kname");localStorage.removeItem("kphone");location.reload()}
+function start(){document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";heartbeat();showPublic();checkUnread()}
+function logout(){patchMe({typing_to:null});localStorage.removeItem("kname");localStorage.removeItem("kphone");location.reload()}
 function msgHtml(m,name,text,mine,table){
 return "<div class='msg"+(mine?" me":"")+"'><b>"+esc(name)+"</b><br>"+esc(text)+"<br><small>"+when(m.created_at)+"</small><br>"+
 "<button onclick=\"setReply('"+encodeURIComponent(name+": "+text)+"')\">Reply</button>"+
 (mine&&m.id?"<button onclick=\"delMsg('"+table+"','"+m.id+"')\">Delete</button>":"")+"</div>";
+}
+async function showStatus(){
+let el=document.getElementById("status");
+if(mode==="people"){el.textContent="";return}
+if(mode==="private"){
+let r=await fetch(URL_+"profiles?select=*&phone=eq."+otherPhone,{headers:H});
+let d=await r.json();if(!d[0])return;
+el.textContent=d[0].typing_to===mePhone?otherName+" likh raha hai...":seenText(d[0]);
+}else{
+let r=await fetch(URL_+"profiles?select=username,phone&typing_to=eq.public",{headers:H});
+let d=await r.json();if(!Array.isArray(d))return;
+let names=d.filter(p=>p.phone!==mePhone).map(p=>p.username);
+el.textContent=names.length?names.join(", ")+" likh raha hai...":"";
+}
 }
 async function showPublic(){
 mode="public";otherPhone="";
@@ -78,25 +102,29 @@ document.getElementById("sendRow").style.display="flex";
 let r=await fetch(URL_+"public_messages?select=*&order=created_at.asc",{headers:H});
 let data=await r.json();if(!Array.isArray(data))return;
 draw(data.filter(m=>!blocked.includes(m.phone)).map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""));
+showStatus();
 }
 async function showPeople(){
 mode="people";lastHtml="";
 document.getElementById("title").textContent="People";
+document.getElementById("status").textContent="";
 document.getElementById("sendRow").style.display="none";
 let r=await fetch(URL_+"profiles?select=*&username=not.is.null",{headers:H});
 let data=await r.json();if(!Array.isArray(data))return;
+let q=(document.getElementById("search")||{}).value||"";
 let list=data.filter(p=>p.phone!==mePhone);
 document.getElementById("box").innerHTML=
-"<input id='search' placeholder='Search name' oninput='filterPeople(this.value)'>"+
+"<input id='search' placeholder='Search name' value='"+esc(q)+"' oninput='filterPeople(this.value)'>"+
 "<div id='plist'>"+list.map(p=>personHtml(p)).join("")+"</div>"+
 (blocked.length?"<button onclick='unblockAll()'>Unblock all ("+blocked.length+")</button>":"");
+filterPeople(q);
 }
 function personHtml(p){
 return "<div class='person' data-name='"+esc((p.username||"").toLowerCase())+"'>"+
 "<button onclick=\"blockUser('"+p.phone+"')\">Block</button>"+
-"<span onclick=\"openPrivate('"+p.phone+"','"+encodeURIComponent(p.username||"")+"')\"><b>"+esc(p.username)+"</b><br>"+esc(p.phone)+"</span></div>";
+"<span onclick=\"openPrivate('"+p.phone+"','"+encodeURIComponent(p.username||"")+"')\"><b>"+(isOnline(p)?"🟢 ":"⚪ ")+esc(p.username)+"</b><br>"+esc(p.phone)+"<br><small>"+seenText(p)+"</small></span></div>";
 }
-function filterPeople(q){q=q.toLowerCase();document.querySelectorAll(".person").forEach(e=>e.style.display=e.dataset.name.includes(q)?"block":"none")}
+function filterPeople(q){q=(q||"").toLowerCase();document.querySelectorAll(".person").forEach(e=>e.style.display=e.dataset.name.includes(q)?"block":"none")}
 function blockUser(phone){if(confirm("Block kar dein?")){blocked.push(phone);localStorage.setItem("kblocked",JSON.stringify(blocked));showPeople()}}
 function unblockAll(){blocked=[];localStorage.setItem("kblocked","[]");showPeople()}
 async function openPrivate(phone,nameEnc){
@@ -106,7 +134,7 @@ document.getElementById("sendRow").style.display="flex";
 let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
 let r=await fetch(URL_+q,{headers:H});let data=await r.json();if(!Array.isArray(data))return;
 draw(data.map(m=>msgHtml(m,m.sender_phone===mePhone?meName:otherName,m.encrypted_message,m.sender_phone===mePhone,"private_messages")).join("")||"<p>No messages yet</p>");
-localStorage.setItem("kseen_"+otherPhone,Date.now());checkUnread();
+localStorage.setItem("kseen_"+otherPhone,Date.now());checkUnread();showStatus();
 }
 function setReply(enc){replyTo=decodeURIComponent(enc);let b=document.getElementById("replyBar");b.style.display="block";b.innerHTML="Reply: "+esc(replyTo)+" <button onclick='clearReply()'>X</button>";document.getElementById("text").focus()}
 function clearReply(){replyTo="";document.getElementById("replyBar").style.display="none"}
@@ -135,7 +163,7 @@ let r;
 if(mode==="private")r=await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:t})});
 else r=await fetch(URL_+"public_messages",{method:"POST",headers:H,body:JSON.stringify({username:meName,phone:mePhone,message:t})});
 if(!r.ok){alert("Error: "+await r.text());return}
-document.getElementById("text").value="";clearReply();lastHtml="";refresh();
+document.getElementById("text").value="";clearReply();patchMe({typing_to:null});lastHtml="";refresh();
 }
 async function checkUnread(){
 if(!mePhone)return;
@@ -144,7 +172,7 @@ let data=await r.json();if(!Array.isArray(data))return;
 let n=data.filter(m=>new Date(m.created_at).getTime()>(+localStorage.getItem("kseen_"+m.sender_phone)||0)).length;
 document.getElementById("badge").textContent=n?"("+n+")":"";
 }
-function refresh(){if(mode==="public")showPublic();if(mode==="private")openPrivate(otherPhone,encodeURIComponent(otherName));checkUnread()}
+function refresh(){heartbeat();if(mode==="public")showPublic();if(mode==="private")openPrivate(otherPhone,encodeURIComponent(otherName));if(mode==="people")showPeople();checkUnread()}
 if(meName&&mePhone){document.getElementById("name").value=meName;document.getElementById("phone").value=mePhone;start()}
 setInterval(refresh,3000);
 </script>
