@@ -81,6 +81,12 @@ function bolna(jawab){
   },160);
   let u=new SpeechSynthesisUtterance(jawab);
   u.lang='ur-PK';
+    u.volume=1;
+  u.pitch=0.6;
+  u.rate=0.85;
+  let awazein=speechSynthesis.getVoices();
+  let mard=awazein.find(v=>/ur/i.test(v.lang)&&/male|man/i.test(v.name))||awazein.find(v=>/ur/i.test(v.lang));
+  if(mard)u.voice=mard;
   u.onend=()=>{clearInterval(munhTimer);halat('aam');};
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
