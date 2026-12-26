@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khadim AI</title>
+<style>
+body{background:#000;color:#7dd3fc;text-align:center;font-family:sans-serif}
+svg{width:280px;filter:drop-shadow(0 0 12px #38bdf8)}
+path{stroke:#38bdf8;stroke-width:7;fill:none;stroke-linecap:round}
+.eye{fill:#38bdf8}.tear{fill:#38bdf8;opacity:0}
+button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;
+border-radius:20px;padding:14px 24px;margin:5px;font-size:17px}
+</style></head><body>
+<h2>Khadim AI</h2>
+<svg viewBox="0 0 300 300">
+<path id="browL" d="M55 95 Q95 75 130 95"/>
+<path id="browR" d="M170 95 Q205 75 245 95"/>
+<circle class="eye" id="eyeL" cx="95" cy="135" r="11"/>
+<circle class="eye" id="eyeR" cx="205" cy="135" r="11"/>
+<circle class="tear" id="tearL" cx="95" cy="165" r="7"/>
+<circle class="tear" id="tearR" cx="205" cy="165" r="7"/>
+<path id="mouth" d="M95 215 Q150 240 205 215"/>
+</svg>
+<p id="txt">بات کرنے کے لیے بٹن دبائیں</p>
+<button onclick="sunna()">🎤 بات کریں</button>
+<script>
+// یہاں اپنا نمبر لکھیں
+const MALIK_NUMBER='03XXXXXXXXX';
+let meraNumber=localStorage.getItem('khadim_number')||'';
+let malik=(meraNumber===MALIK_NUMBER);
+let soya=false,neendTimer,munhTimer;
+
+function khitab(){return malik?'جی حضور':'جی جناب';}
+
+function halat(h){
+  tearL.style.opacity=tearR.style.opacity=0;
+  eyeL.setAttribute('r',11);eyeR.setAttribute('r',11);
+  if(h=='aam'){
+    browL.setAttribute('d','M55 95 Q95 75 130 95');
+    browR.setAttribute('d','M170 95 Q205 75 245 95');
+    mouth.setAttribute('d','M95 215 Q150 240 205 215');}
+  if(h=='soch'){
+    browL.setAttribute('d','M55 105 Q95 85 130 100');
+    browR.setAttribute('d','M170 100 Q205 85 245 105');
+    mouth.setAttribute('d','M115 225 Q150 215 185 225');}
+  if(h=='dukh'){
+    browL.setAttribute('d','M55 85 Q95 105 130 95');
+    browR.setAttribute('d','M170 95 Q205 105 245 85');
+    mouth.setAttribute('d','M100 235 Q150 205 200 235');
+    tearL.style.opacity=tearR.style.opacity=1;}
+  if(h=='khushi'){
+    browL.setAttribute('d','M55 85 Q95 65 130 85');
+    browR.setAttribute('d','M170 85 Q205 65 245 85');
+    mouth.setAttribute('d','M85 205 Q150 265 215 205');}
+  if(h=='gussa'){
+    browL.setAttribute('d','M55 80 L130 110');
+    browR.setAttribute('d','M245 80 L170 110');
+    mouth.setAttribute('d','M100 235 Q150 215 200 235');}
+  if(h=='neend'){
+    eyeL.setAttribute('r',2);eyeR.setAttribute('r',2);
+    browL.setAttribute('d','M55 100 Q95 90 130 100');
+    browR.setAttribute('d','M170 100 Q205 90 245 100');
+    mouth.setAttribute('d','M120 225 Q150 232 180 225');
+    txt.innerText='😴 Zzz...';}
+}
+
+// آنکھیں جھپکنا
+setInterval(()=>{
+  if(soya)return;
+  eyeL.setAttribute('r',2);eyeR.setAttribute('r',2);
+  setTimeout(()=>{if(!soya){
+    eyeL.setAttribute('r',11);eyeR.setAttribute('r',11);}},150);
+},3200);
+
+// بولنا، منہ ہلنے کے ساتھ
+function bolna(jawab){
+  txt.innerText=jawab;
+  clearInterval(munhTimer);
+  munhTimer=setInterval(()=>{
+    mouth.setAttribute('d',Math.random()>.5?
+    'M100 210 Q150 260 200 210':'M105 220 Q150 230 195 220');
+  },160);
+  let u=new SpeechSynthesisUtterance(jawab);
+  u.lang='ur-PK';
+  u.onend=()=>{clearInterval(munhTimer);halat('aam');};
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+function salaam(){
+  if(malik)bolna('جی حضور، میں آپ کی کیا خدمت کر سکتا ہوں؟');
+  else bolna('جی جناب، میں آپ کے لیے کیا کر سکتا ہوں؟');
+}
+
+// ڈھائی منٹ حکم نہ ملے تو سو جائے
+function neendGinti(){
+  clearTimeout(neendTimer);
+  neendTimer=setTimeout(()=>{soya=true;halat('neend');},150000);
+}
+document.addEventListener('click',neendGinti);
+neendGinti();
+
+function sunna(){
+  neendGinti();
+  if(soya){
+    soya=false;halat('khushi');
+    bolna('معذرت '+(malik?'حضور':'جناب')+'، میری آنکھ لگ گئی تھی');
+    setTimeout(sunna,3500);
+    return;
+  }
+  halat('soch');txt.innerText='سن رہا ہوں...';
+  let r=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  r.lang='ur-PK';r.start();
+  r.onresult=e=>{
+    neendGinti();
+    let baat=e.results[0][0].transcript;
+    txt.innerText='آپ: '+baat;
+    if(/دکھ|رونا|پریشان|تکلیف/.test(baat)){
+      halat('dukh');
+      setTimeout(()=>bolna(khitab()+'، دکھ نہ کریں، میں آپ کے ساتھ ہوں'),600);
+    }else if(/خوش|مزہ|زبردست|شکریہ/.test(baat)){
+      halat('khushi');
+      setTimeout(()=>bolna(khitab()+'، یہ سن کر خوشی ہوئی'),600);
+    }else{
+      bolna(khitab()+'، آپ نے کہا: '+baat);
+    }
+  };
+  r.onerror=()=>{halat('aam');txt.innerText='آواز نہیں آئی، دوبارہ دبائیں';};
+}
+
+// کھلتے ہی سلام
+document.body.addEventListener('click',function pehla(){
+  salaam();
+  document.body.removeEventListener('click',pehla);
+});
+</script></body></html>
