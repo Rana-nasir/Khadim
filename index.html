@@ -33,7 +33,7 @@ button{background:#1d5c3a;color:#fff}
 <h3 id="title" style="text-align:center">Public Chat</h3>
 <div id="box"></div>
 <div class="row" id="sendRow">
-<input id="text" placeholder="Type message">
+<input id="text" placeholder="Type message" onKeydown="if(event.key=='Enter')send()">
 <button onclick="send()">Send</button>
 </div>
 </div>
