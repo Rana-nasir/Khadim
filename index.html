@@ -82,7 +82,7 @@ document.getElementById("sendRow").style.display="flex";
 let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
 let r=await fetch(URL_+q,{headers:H});
 let data=await r.json();
-document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+(m.sender_phone===mePhone?esc(meName):esc(otherName))+"</b><br>"+esc(m.encrypted_message)+"</div>").join("");
+document.getElementById("box").innerHTML=data.map(m=>"<div class='msg'><b>"+(m.sender_phone===mePhone?esc(meName):esc(otherName))+"</b><br>"+esc(m.encrypted_message)+"<small>"+new Date(m.created_at).toLocaleTimeString()+"</small></div>").join("");
 }
 async function send(){
 let t=document.getElementById("text").value.trim();if(!t)return;
