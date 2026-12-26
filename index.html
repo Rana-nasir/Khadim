@@ -5,22 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Khadim</title>
 <style>
-body{font-family:sans-serif;margin:0;background:#111;color:#eee}
-header{background:#1d5c3a;padding:14px;text-align:center;font-size:22px}
-#box{padding:12px;height:55vh;overflow:auto}
-.msg{background:#222;margin:6px 40px 6px 0;padding:8px;border-radius:8px}
+*{box-sizing:border-box}
+body{font-family:sans-serif;margin:0;background:#111;color:#eee;height:100dvh;display:flex;flex-direction:column}
+header{background:#1d5c3a;padding:12px;text-align:center;font-size:22px}
+#app{flex:1;display:none;flex-direction:column;min-height:0}
+#box{padding:12px;flex:1;overflow:auto}
+.msg{background:#222;margin:6px 40px 6px 0;padding:8px;border-radius:8px;word-wrap:break-word}
 .me{background:#14532d;margin:6px 0 6px 40px}
 .msg b{color:#7ee2a8}.msg small{color:#aaa}
+.msg img{max-width:100%;border-radius:8px}
 .msg button{padding:4px 8px;font-size:13px;margin:4px 2px 0 0;background:#333}
 input,button{padding:12px;font-size:16px;border-radius:8px;border:0;margin:4px}
-input{width:90%;box-sizing:border-box}
+input{width:90%}
 button{background:#1d5c3a;color:#fff}
-.row{display:flex}.row input{flex:1}.row button{width:80px}
-.tabs{display:flex}.tabs button{flex:1;background:#333}
+.row{display:flex}.row input{flex:1;min-width:0}.row button{width:64px}
+.tabs{display:flex}.tabs button{flex:1;background:#333;padding:10px 4px}
 .person{background:#222;margin:6px;padding:12px;border-radius:8px;cursor:pointer}
 .person button{padding:6px 10px;font-size:14px;background:#7f1d1d;float:right}
+.person img{width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-right:8px}
 #replyBar{display:none;background:#333;padding:8px;margin:4px;border-radius:8px}
 #status{text-align:center;color:#7ee2a8;min-height:20px}
+.tick{color:#38bdf8}
 </style>
 </head>
 <body>
@@ -31,10 +36,11 @@ button{background:#1d5c3a;color:#fff}
 <button onclick="join()" style="width:94%">Join Khadim</button>
 <p style="padding:12px">Rules: Gali ya buri baat par pehle warning, phir 15 din pabandi, phir hamesha ki pabandi.</p>
 </div>
-<div id="app" style="display:none">
+<div id="app">
 <div class="tabs">
 <button onclick="showPublic()">Public</button>
 <button onclick="showPeople()">People <span id="badge"></span></button>
+<button onclick="document.getElementById('photoFile').click()">📷 Photo</button>
 <button onclick="logout()">Logout</button>
 </div>
 <h3 id="title" style="text-align:center;margin:8px">Public Chat</h3>
@@ -42,10 +48,13 @@ button{background:#1d5c3a;color:#fff}
 <div id="box"></div>
 <div id="replyBar"></div>
 <div class="row" id="sendRow">
+<button onclick="document.getElementById('imgFile').click()">🖼</button>
 <input id="text" placeholder="Type message" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
 <button onclick="send()">Send</button>
 </div>
 </div>
+<input type="file" id="imgFile" accept="image/*" style="display:none" onchange="sendImage(this)">
+<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="setPhoto(this)">
 <script>
 const URL_="https://nbnrmxethdthbadddyhd.supabase.co/rest/v1/";
 const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
@@ -66,6 +75,18 @@ function typing(){
 patchMe({typing_to:mode==="private"?otherPhone:"public",last_seen:new Date().toISOString()});
 clearTimeout(typingTimer);typingTimer=setTimeout(()=>patchMe({typing_to:null}),3000);
 }
+function shrink(file,size,cb){
+let img=new Image(),url=URL.createObjectURL(file);
+img.onload=function(){
+let s=Math.min(1,size/Math.max(img.width,img.height));
+let c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+cb(c.toDataURL("image/jpeg",0.7));
+};
+img.src=url;
+}
+function setPhoto(input){if(!input.files[0])return;shrink(input.files[0],200,async d=>{await patchMe({photo:d});alert("Profile photo lag gayi");if(mode==="people")showPeople()})}
+function sendImage(input){if(!input.files[0])return;shrink(input.files[0],800,d=>postMessage("IMG::"+d));input.value=""}
 async function join(){
 meName=document.getElementById("name").value.trim();
 mePhone=document.getElementById("phone").value.replace(/[^0-9]/g,"");
@@ -74,12 +95,28 @@ localStorage.setItem("kname",meName);localStorage.setItem("kphone",mePhone);
 await fetch(URL_+"profiles?on_conflict=phone",{method:"POST",headers:{...H,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({phone:mePhone,username:meName,last_seen:new Date().toISOString()})});
 start();
 }
-function start(){document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";heartbeat();showPublic();checkUnread()}
+function start(){document.getElementById("login").style.display="none";document.getElementById("app").style.display="flex";heartbeat();showPublic();checkUnread()}
 function logout(){patchMe({typing_to:null});localStorage.removeItem("kname");localStorage.removeItem("kphone");location.reload()}
+function bodyHtml(text){
+if((text||"").startsWith("IMG::"))return "<img src='"+text.slice(5)+"'>";
+return esc(text).replace(/\n/g,"<br>");
+}
 function msgHtml(m,name,text,mine,table){
-return "<div class='msg"+(mine?" me":"")+"'><b>"+esc(name)+"</b><br>"+esc(text)+"<br><small>"+when(m.created_at)+"</small><br>"+
-"<button onclick=\"setReply('"+encodeURIComponent(name+": "+text)+"')\">Reply</button>"+
+let tick="";
+if(table==="private_messages"&&mine)tick=m.seen_at?" <span class='tick'>✓✓</span>":" ✓";
+let isImg=(text||"").startsWith("IMG::");
+return "<div class='msg"+(mine?" me":"")+"'><b>"+esc(name)+"</b><br>"+bodyHtml(text)+"<br><small>"+when(m.created_at)+tick+"</small><br>"+
+(isImg?"":"<button onclick=\"setReply('"+encodeURIComponent(name+": "+text)+"')\">Reply</button>")+
+(mine&&m.id&&!isImg?"<button onclick=\"editMsg('"+table+"','"+m.id+"','"+encodeURIComponent(text)+"')\">Edit</button>":"")+
 (mine&&m.id?"<button onclick=\"delMsg('"+table+"','"+m.id+"')\">Delete</button>":"")+"</div>";
+}
+async function editMsg(table,id,enc){
+let t=prompt("Naya message likhein",decodeURIComponent(enc));if(!t)return;
+let field=table==="private_messages"?"encrypted_message":"message";
+let body={};body[field]=t;
+let r=await fetch(URL_+table+"?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify(body)});
+if(!r.ok){alert("Edit nahi hua: "+await r.text());return}
+lastHtml="";refresh();
 }
 async function showStatus(){
 let el=document.getElementById("status");
@@ -122,7 +159,9 @@ filterPeople(q);
 function personHtml(p){
 return "<div class='person' data-name='"+esc((p.username||"").toLowerCase())+"'>"+
 "<button onclick=\"blockUser('"+p.phone+"')\">Block</button>"+
-"<span onclick=\"openPrivate('"+p.phone+"','"+encodeURIComponent(p.username||"")+"')\"><b>"+(isOnline(p)?"🟢 ":"⚪ ")+esc(p.username)+"</b><br>"+esc(p.phone)+"<br><small>"+seenText(p)+"</small></span></div>";
+"<span onclick=\"openPrivate('"+p.phone+"','"+encodeURIComponent(p.username||"")+"')\">"+
+(p.photo?"<img src='"+p.photo+"'>":"")+
+"<b>"+(isOnline(p)?"🟢 ":"⚪ ")+esc(p.username)+"</b><br>"+esc(p.phone)+"<br><small>"+seenText(p)+"</small></span></div>";
 }
 function filterPeople(q){q=(q||"").toLowerCase();document.querySelectorAll(".person").forEach(e=>e.style.display=e.dataset.name.includes(q)?"block":"none")}
 function blockUser(phone){if(confirm("Block kar dein?")){blocked.push(phone);localStorage.setItem("kblocked",JSON.stringify(blocked));showPeople()}}
@@ -131,6 +170,8 @@ async function openPrivate(phone,nameEnc){
 mode="private";otherPhone=phone;otherName=decodeURIComponent(nameEnc);
 document.getElementById("title").textContent="🔒 "+otherName;
 document.getElementById("sendRow").style.display="flex";
+await fetch(URL_+"private_messages?sender_phone=eq."+otherPhone+"&receiver_phone=eq."+mePhone+"&seen_at=is.null",
+{method:"PATCH",headers:H,body:JSON.stringify({seen_at:new Date().toISOString()})});
 let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
 let r=await fetch(URL_+q,{headers:H});let data=await r.json();if(!Array.isArray(data))return;
 draw(data.map(m=>msgHtml(m,m.sender_phone===mePhone?meName:otherName,m.encrypted_message,m.sender_phone===mePhone,"private_messages")).join("")||"<p>No messages yet</p>");
@@ -155,15 +196,18 @@ return false;
 }
 return true;
 }
+async function postMessage(t){
+let r;
+if(mode==="private")r=await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:t})});
+else r=await fetch(URL_+"public_messages",{method:"POST",headers:H,body:JSON.stringify({username:meName,phone:mePhone,message:t})});
+if(!r.ok){alert("Error: "+await r.text());return false}
+patchMe({typing_to:null});lastHtml="";refresh();return true;
+}
 async function send(){
 let t=document.getElementById("text").value.trim();if(!t)return;
 if(!checkRules(t))return;
 if(replyTo)t="↩ "+replyTo+"\n"+t;
-let r;
-if(mode==="private")r=await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:t})});
-else r=await fetch(URL_+"public_messages",{method:"POST",headers:H,body:JSON.stringify({username:meName,phone:mePhone,message:t})});
-if(!r.ok){alert("Error: "+await r.text());return}
-document.getElementById("text").value="";clearReply();patchMe({typing_to:null});lastHtml="";refresh();
+if(await postMessage(t)){document.getElementById("text").value="";clearReply()}
 }
 async function checkUnread(){
 if(!mePhone)return;
