@@ -127,13 +127,25 @@ function sunna(){
       halat('khushi');
       setTimeout(()=>bolna(khitab()+'، یہ سن کر خوشی ہوئی'),600);
     }else{
-      bolna(khitab()+'، آپ نے کہا: '+baat);
-    }
+    bolna(dimagh(baat));    }
   };
   r.onerror=()=>{halat('aam');txt.innerText='آواز نہیں آئی، دوبارہ دبائیں';};
 }
 
-// کھلتے ہی سلام
+function dimagh(baat){
+  let k=khitab();
+  if(/سلام|السلام/.test(baat))return 'وعلیکم السلام '+k+'، میں حاضر ہوں۔ حکم فرمائیے، میں آپ کی کیا خدمت کر سکتا ہوں؟';
+  if(/کون ہو|نام کیا|تمہارا نام/.test(baat))return k+'، میں آپ کا خادم ہوں۔ آپ کی خدمت کے لیے حاضر ہوں۔';
+  if(/کیسے ہو|حال.*کیا|ٹھیک ہو/.test(baat))return k+'، آپ کی دعا سے بالکل ٹھیک ہوں۔ آپ سنائیں، آپ کیسے ہیں؟';
+  if(/وقت|ٹائم|بجے/.test(baat))return k+'، اس وقت '+new Date().toLocaleTimeString('ur-PK')+' ہوئے ہیں۔';
+  if(/تاریخ|آج کیا دن|کون سا دن/.test(baat))return k+'، آج '+new Date().toLocaleDateString('ur-PK',{weekday:'long',day:'numeric',month:'long'})+' ہے۔';
+  if(/شکریہ|مہربانی/.test(baat))return k+'، یہ تو میرا فرض ہے۔ اور کوئی حکم؟';
+  if(/خدا حافظ|اللہ حافظ|جا رہا|جاتا ہوں/.test(baat))return 'اللہ حافظ '+k+'، اپنا خیال رکھیے گا۔ میں یہیں حاضر ہوں۔';
+  if(/خدمت|کیا کر سکتے|کیا کرتے ہو/.test(baat))return k+'، میں وقت اور تاریخ بتا سکتا ہوں، بات سن سکتا ہوں، اور آپ کے حکم کا منتظر رہتا ہوں۔ فرمائیے، کیا خدمت کروں؟';
+  if(/ہاں|جی|اچھا|ٹھیک ہے/.test(baat))return 'جی '+k+'، حکم فرمائیے۔';
+  return k+'، میں سمجھ گیا۔ آپ فرمائیں، میں آپ کی کیا خدمت کر سکتا ہوں؟';
+}
+
 document.body.addEventListener('click',function pehla(){
   salaam();
   document.body.removeEventListener('click',pehla);
