@@ -147,6 +147,7 @@ input.value="";
 async function join(){
 meName=document.getElementById("name").value.trim();
 mePhone=document.getElementById("phone").value.replace(/[^0-9]/g,"");
+if(mePhone[0]=="3")mePhone="0"+mePhone;  
 if(!meName||!mePhone){alert("Name and mobile number likhein");return}
 localStorage.setItem("kname",meName);
 localStorage.setItem("kphone",mePhone);
