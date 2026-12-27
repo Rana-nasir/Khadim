@@ -307,7 +307,7 @@ patchMe({typing_to:null});
 lastHtml="";refresh();
 return true;
 }
-  async function askAI(t){try{let r=await fetch(URL_.replace("/rest/v1/","/functions/v1/khadim-ai"),{method:"POST",headers:H,body:JSON.stringify({message:t})});let d=await r.json();let ans=d.reply||d.message||d.text||JSON.stringify(d);await fetch(URL_+"private_messages",{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({sender_phone:otherPhone,sender_name:"Khadim AI",receiver_phone:mePhone,encrypted_message:ans})});refresh()}catch(e){}}
+  async function askAI(t){try{let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:H,body:JSON.stringify({message:t})});let d=await r.json();let ans=d.reply||d.answer||d.text||JSON.stringify(d);await fetch(SB+"/rest/v1/private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:otherPhone,receiver_phone:mePhone,encrypted_message:ans})});loadChat()}catch(e){console.log(e)}}
 async function send(){
 let t=document.getElementById("text").value.trim();
 if(!t)return;
