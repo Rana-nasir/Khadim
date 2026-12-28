@@ -150,4 +150,5 @@ document.body.addEventListener('click',function pehla(){
   salaam();
   document.body.removeEventListener('click',pehla);
 });
-</script></body></html>
+function ghari(){let d=document.getElementById('ghariBox');if(!d){d=document.createElement('div');d.id='ghariBox';d.style.cssText='position:fixed;inset:0;background:#001a33;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;transform:rotateY(90deg);transition:transform .6s';document.body.appendChild(d);d.onclick=()=>d.style.display='none';}let t=new Date();d.innerHTML='<div style="font-size:90px;font-weight:bold">'+t.toLocaleTimeString('ur-PK',{hour:'numeric',minute:'2-digit'})+'</div><div style="font-size:28px">'+t.toLocaleDateString('ur-PK',{weekday:'long',day:'numeric',month:'long'})+'</div>';d.style.display='flex';requestAnimationFrame(()=>d.style.transform='rotateY(0deg)');setTimeout(()=>{d.style.transform='rotateY(90deg)';setTimeout(()=>d.style.display='none',600);},8000);}
+const puranaDimagh=dimagh;dimagh=function(baat){if(/وقت|ٹائم|بجے/.test(baat))ghari();return puranaDimagh(baat);};</script></body></html>
