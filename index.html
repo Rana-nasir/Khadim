@@ -7,24 +7,25 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:sans-serif;margin:0;background:#ece5dd;color:#111;height:100dvh;display:flex;flex-direction:column}
-header{background:#0b5ed7;color:#fff;padding:14px;font-size:22px;font-weight:bold}
+header{background:#0b5ed7;color:#fff;padding:14px;font-size:22px;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
+header select{font-size:15px;padding:6px;border-radius:12px;border:0}
 #app{flex:1;display:none;flex-direction:column;min-height:0}
 #box{padding:12px;flex:1;overflow:auto;background:#ece5dd}
-.msg{background:#fff;margin:6px auto 6px 0;padding:8px 10px;border-radius:0 8px 8px 8px;box-shadow:0 1px 1px rgba(0,0,0,.2);word-wrap:break-word;width:fit-content;max-width:80%}
+.msg{background:#fff;margin:6px auto 6px 0;padding:8px 10px;border-radius:0 8px 8px 8px;box-shadow:0 1px 1px rgba(0,0,0,.2);word-wrap:break-word;width:fit-content;max-width:85%}
 .me{background:#dbeafe;margin:6px 0 6px auto;border-radius:8px 0 8px 8px}
 .msg b{color:#0b5ed7}
 .msg small{color:#667781;float:right;margin-left:12px;margin-top:4px}
-.msg img{max-width:240px;border-radius:8px;display:block}
+.msg img,.msg video{max-width:260px;border-radius:8px;display:block}
 .msg audio{width:220px;display:block}
 .msg button{padding:3px 8px;font-size:12px;margin:4px 2px 0 0;background:#e7f0fe;color:#0b5ed7;border-radius:12px}
-input,button{padding:12px;font-size:16px;border-radius:24px;border:0;margin:4px}
+input,button,select{padding:12px;font-size:16px;border-radius:24px;border:0;margin:4px}
 input{width:90%;background:#fff}
-button{background:#0b5ed7;color:#fff}
+button{background:#0b5ed7;color:#fff;cursor:pointer}
 .row{display:flex;align-items:center;background:#f0f2f5;padding:4px}
 .row input{flex:1;min-width:0}
 .row button{width:46px;height:46px;border-radius:50%;padding:0;flex:none}
-.tabs{display:flex;background:#0b5ed7}
-.tabs button{flex:1;background:transparent;color:#dbeafe;padding:10px 4px;border-radius:0;margin:0;font-weight:bold}
+.tabs{display:flex;background:#0b5ed7;overflow-x:auto}
+.tabs button{flex:1;background:transparent;color:#dbeafe;padding:10px 6px;border-radius:0;margin:0;font-weight:bold;white-space:nowrap}
 .person{background:#fff;padding:12px;border-bottom:1px solid #e9edef;cursor:pointer}
 .person button{padding:6px 10px;font-size:14px;background:#fee2e2;color:#b91c1c;float:right;border-radius:12px}
 .person img{width:48px;height:48px;border-radius:50%;vertical-align:middle;margin-right:10px}
@@ -34,22 +35,52 @@ button{background:#0b5ed7;color:#fff}
 #status{text-align:center;color:#0b5ed7;min-height:20px;background:#ece5dd}
 #title{background:#0b5ed7;color:#fff;margin:0;padding:8px}
 .tick{color:#0b5ed7}
-#login{padding:16px}
+#login{padding:16px;overflow:auto}
+#login select{width:90%;background:#fff}
 .rec{background:#dc2626!important}
+.card{background:#fff;border-radius:16px;padding:18px;margin:10px auto;max-width:420px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.card button{margin:4px}
+.big{font-size:42px;font-weight:bold}
+#clockCanvas{max-width:92vw;height:auto}
+.faceWrap{position:relative;width:220px;height:220px;margin:auto}
+.faceWrap img{width:220px;height:220px;border-radius:50%;object-fit:cover;background:#ddd}
+.faceFrame{position:absolute;inset:-8px;border-radius:50%;pointer-events:none}
 </style>
 </head>
 <body>
-<header>Khadim</header>
+<header><span>Khadim</span>
+<select id="langSel" onchange="setLang(this.value)">
+<option value="ur">اردو</option><option value="en">English</option>
+<option value="ar">العربية</option><option value="zh">中文</option>
+<option value="pa">پنجابی</option><option value="sd">سنڌي</option>
+<option value="ps">پښتو</option><option value="bal">بلوچی</option>
+</select></header>
+
 <div id="login">
 <input id="name" placeholder="Your name / username">
+<select id="country"></select>
 <input id="phone" placeholder="Mobile number">
+<input id="email" placeholder="Email (optional)">
+<input id="otp" placeholder="Email code" style="display:none">
+<button onclick="sendOtp()" style="width:94%;background:#198754">Email par code bhejein</button>
+<button onclick="verifyOtp()" id="otpBtn" style="width:94%;display:none;background:#198754">Code check karein</button>
 <button onclick="join()" style="width:94%">Join Khadim</button>
 <p style="padding:12px">Rules: Gali ya buri baat par pehle warning, phir 15 din pabandi, phir hamesha ki pabandi.</p>
 </div>
+
 <div id="app">
 <div class="tabs">
-<button onclick="showPublic()">Public</button>
-<button onclick="showPeople()">People <span id="badge"></span></button>
+<button onclick="showPublic()" data-t="public">Public</button>
+<button onclick="showPeople()" data-t="people">People</button>
+<button onclick="showVideos()">🎬 Video</button>
+<button onclick="showClock()">🕋 Clock</button>
+<button onclick="showFace()">😊 Face</button>
+</div>
+<div class="tabs" style="background:#084298">
+<button onclick="showWeather()">🌦 Weather</button>
+<button onclick="showHoro()">🔮 Horoscope</button>
+<button onclick="showQuantum()">⚛ Quantum</button>
+<button onclick="invite()">📩 Invite</button>
 <button onclick="document.getElementById('photoFile').click()">📷 Photo</button>
 <button onclick="logout()">Logout</button>
 </div>
@@ -61,25 +92,182 @@ button{background:#0b5ed7;color:#fff}
 <div class="row" id="sendRow">
 <button onclick="toggleEmoji()">😊</button>
 <button onclick="document.getElementById('imgFile').click()">🖼</button>
+<button onclick="document.getElementById('vidFile').click()">🎬</button>
 <input id="text" placeholder="Message" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
 <button id="micBtn" onclick="toggleRecord()">🎤</button>
 <button onclick="send()">➤</button>
 </div>
 </div>
+
 <input type="file" id="imgFile" accept="image/*" style="display:none" onchange="sendImage(this)">
+<input type="file" id="vidFile" accept="video/*" style="display:none" onchange="sendVideo(this)">
 <input type="file" id="photoFile" accept="image/*" style="display:none" onchange="setPhoto(this)">
+
 <script>
-const URL_="https://nbnrmxethdthbadddyhd.supabase.co/rest/v1/";
+const SB="https://nbnrmxethdthbadddyhd.supabase.co";
+const URL_=SB+"/rest/v1/";
 const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
 const H={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
 let meName=localStorage.getItem("kname")||"";
 let mePhone=localStorage.getItem("kphone")||"";
 let mode="public",otherPhone="",otherName="",replyTo="",lastHtml="";
-let typingTimer=null,recorder=null,chunks=[];
+let typingTimer=null,recorder=null,chunks=[],clockTimer=null,myPhoto="";
 let blocked=JSON.parse(localStorage.getItem("kblocked")||"[]");
 const badWords=["gali1","gali2"];
 const emojis=["😀","😂","😍","😎","😢","😡","👍","👎","🙏","❤️","🔥","🎉","👏","🤲","☪️","🇵🇰","😴","🤔","😜","🥰"];
 document.getElementById("emojiBar").innerHTML=emojis.map(e=>"<span onclick=\"addEmoji('"+e+"')\">"+e+"</span>").join("");
+
+const countries=[["Pakistan","+92"],["India","+91"],["Bangladesh","+880"],["Saudi Arabia","+966"],["UAE","+971"],["United Kingdom","+44"],["USA","+1"],["China","+86"],["Turkey","+90"],["Iran","+98"],["Afghanistan","+93"],["Canada","+1"],["Australia","+61"],["Germany","+49"],["France","+33"],["Malaysia","+60"],["Indonesia","+62"],["Qatar","+974"],["Kuwait","+965"],["Oman","+968"]];
+document.getElementById("country").innerHTML=countries.map(c=>"<option value='"+c[1]+"'>"+c[0]+" "+c[1]+"</option>").join("");
+
+const T={ur:{public:"عوامی",people:"لوگ"},en:{public:"Public",people:"People"},ar:{public:"عام",people:"الناس"},zh:{public:"公开",people:"用户"},pa:{public:"عوامی",people:"لوک"},sd:{public:"عوامي",people:"ماڻهو"},ps:{public:"عامه",people:"خلک"},bal:{public:"عوامی",people:"مردم"}};
+function setLang(l){
+localStorage.setItem("klang",l);
+document.getElementById("langSel").value=l;
+document.body.dir=(l==="zh"||l==="en")?"ltr":"rtl";
+document.querySelectorAll("[data-t]").forEach(e=>e.textContent=(T[l]||T.en)[e.dataset.t]);
+}
+setLang(localStorage.getItem("klang")||"ur");
+
+function invite(){
+let link=location.href;
+let txt="Khadim par aao, mera naam "+meName+" hai: "+link;
+if(navigator.share)navigator.share({title:"Khadim",text:txt,url:link});
+else window.open("https://wa.me/?text="+encodeURIComponent(txt));
+}
+
+async function sendOtp(){
+let email=document.getElementById("email").value.trim();
+if(!email){alert("Pehle email likhein");return}
+let r=await fetch(SB+"/auth/v1/otp",{method:"POST",headers:H,body:JSON.stringify({email:email,create_user:true})});
+if(r.ok){alert("Code email par bhej diya");document.getElementById("otp").style.display="block";document.getElementById("otpBtn").style.display="block"}
+else alert("Code nahi gaya. Supabase mein Email on karna hoga: "+await r.text());
+}
+async function verifyOtp(){
+let email=document.getElementById("email").value.trim();
+let token=document.getElementById("otp").value.trim();
+let r=await fetch(SB+"/auth/v1/verify",{method:"POST",headers:H,body:JSON.stringify({type:"email",email:email,token:token})});
+alert(r.ok?"Email tasdeeq ho gayi ✅":"Code ghalat hai");
+}
+
+/* ---------- Clock ---------- */
+function showClock(){
+mode="clock";hideSend("🕋 Clock");
+let style=localStorage.getItem("kclock")||"kaaba";
+document.getElementById("box").innerHTML=
+"<div class='card' style='background:#111;color:#f5d67b'>"+
+"<h2 id='clockName'></h2><canvas id='clockCanvas' width='340' height='340'></canvas>"+
+"<div id='clockDigital' class='big'></div><div id='clockDate'></div><br>"+
+"<button onclick=\"setClock('kaaba')\">🕋 Kaaba Edition</button>"+
+"<button onclick=\"setClock('royal')\">👑 Royal Gold</button>"+
+"<button onclick=\"setClock('arabic')\">١٢٣ Arabic</button>"+
+"<button onclick=\"setClock('neon')\">💠 Neon</button>"+
+"<button onclick=\"setClock('minimal')\">⚪ Minimal</button></div>";
+drawClock();
+clearInterval(clockTimer);clockTimer=setInterval(drawClock,1000);
+}
+function setClock(s){localStorage.setItem("kclock",s);drawClock()}
+function drawClock(){
+let c=document.getElementById("clockCanvas");if(!c){clearInterval(clockTimer);return}
+let style=localStorage.getItem("kclock")||"kaaba";
+let names={kaaba:"🕋 Kaaba Edition — Limited",royal:"👑 Royal Gold",arabic:"Arabic Edition",neon:"Neon Edition",minimal:"Minimal Edition"};
+document.getElementById("clockName").textContent=names[style];
+let x=c.getContext("2d"),now=new Date();
+let s=now.getSeconds(),m=now.getMinutes(),h=now.getHours()%12;
+x.clearRect(0,0,340,340);
+let face=style==="kaaba"?"#0a0a0a":style==="royal"?"#1a1200":style==="neon"?"#001018":style==="arabic"?"#063": "#fff";
+let rim=style==="minimal"?"#333":"#d4af37";
+let hand=style==="minimal"?"#111":style==="neon"?"#0ff":"#f5d67b";
+x.beginPath();x.arc(170,170,160,0,7);x.fillStyle=rim;x.fill();
+x.beginPath();x.arc(170,170,148,0,7);x.fillStyle=face;x.fill();
+x.beginPath();x.arc(170,170,140,0,7);x.strokeStyle=rim;x.lineWidth=2;x.stroke();
+if(style==="kaaba"){
+x.fillStyle="#000";x.strokeStyle="#d4af37";x.lineWidth=3;
+x.fillRect(125,95,90,80);x.strokeRect(125,95,90,80);
+x.fillStyle="#d4af37";x.fillRect(125,112,90,14);
+x.fillRect(158,140,24,35);
+x.font="bold 15px sans-serif";x.textAlign="center";x.fillText("LIMITED EDITION",170,255);
+}
+let nums=style==="royal"?["XII","I","II","III","IIII","V","VI","VII","VIII","IX","X","XI"]:
+style==="arabic"?["١٢","١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١"]:
+["12","1","2","3","4","5","6","7","8","9","10","11"];
+x.fillStyle=hand;x.font="bold 24px serif";x.textAlign="center";x.textBaseline="middle";
+for(let i=0;i<12;i++){let a=i*Math.PI/6-Math.PI/2;x.fillText(nums[i],170+Math.cos(a)*118,170+Math.sin(a)*118)}
+function handLine(angle,len,w,col){x.beginPath();x.moveTo(170,170);x.lineTo(170+Math.cos(angle)*len,170+Math.sin(angle)*len);x.strokeStyle=col;x.lineWidth=w;x.lineCap="round";x.stroke()}
+handLine((h+m/60)*Math.PI/6-Math.PI/2,70,9,hand);
+handLine((m+s/60)*Math.PI/30-Math.PI/2,105,6,hand);
+handLine(s*Math.PI/30-Math.PI/2,125,2,"#e11d48");
+x.beginPath();x.arc(170,170,9,0,7);x.fillStyle=rim;x.fill();
+document.getElementById("clockDigital").textContent=now.toLocaleTimeString();
+document.getElementById("clockDate").textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+
+/* ---------- Extra sections ---------- */
+function hideSend(t){
+document.getElementById("title").textContent=t;
+document.getElementById("status").textContent="";
+document.getElementById("sendRow").style.display="none";
+document.getElementById("emojiBar").style.display="none";
+lastHtml="";
+}
+async function showVideos(){
+mode="video";hideSend("🎬 Videos");
+document.getElementById("box").innerHTML="<div class='card'><h2>🎬 Khadim Videos</h2><p>Apni video lagayein, sab dekhein ge.</p><button onclick=\"document.getElementById('vidFile').click()\">Video lagayein</button></div><div id='vlist'>Loading...</div>";
+let r=await fetch(URL_+"public_messages?select=*&order=created_at.desc&limit=100",{headers:H});
+let d=await r.json();if(!Array.isArray(d))return;
+let v=d.filter(m=>(m.message||"").startsWith("VID::"));
+document.getElementById("vlist").innerHTML=v.length?v.map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""):"<div class='card'>Abhi koi video nahi. Pehli video aap lagayein!</div>";
+}
+function sendVideo(input){
+let f=input.files[0];if(!f)return;
+if(f.size>6000000){alert("Video bohat bari hai, 6MB se choti bhejein");return}
+let r=new FileReader();
+r.onload=async()=>{mode="public";await postMessage("VID::"+r.result);showVideos()};
+r.readAsDataURL(f);input.value="";
+}
+function showWeather(){
+mode="weather";hideSend("🌦 Weather");
+document.getElementById("box").innerHTML="<div class='card'><h2>🌦 Mausam</h2><p id='wtext'>Location ki ijazat dein...</p></div>";
+navigator.geolocation.getCurrentPosition(async p=>{
+let u="https://api.open-meteo.com/v1/forecast?latitude="+p.coords.latitude+"&longitude="+p.coords.longitude+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto";
+let d=await (await fetch(u)).json();
+document.getElementById("wtext").innerHTML="<span class='big'>"+d.current.temperature_2m+"°C</span><br>Nami: "+d.current.relative_humidity_2m+"%<br>Hawa: "+d.current.wind_speed_10m+" km/h<br>Aaj zyada se zyada: "+d.daily.temperature_2m_max[0]+"°C, kam se kam: "+d.daily.temperature_2m_min[0]+"°C";
+},()=>{document.getElementById("wtext").textContent="Location ki ijazat nahi mili"});
+}
+function showHoro(){
+mode="horo";hideSend("🔮 Horoscope");
+document.getElementById("box").innerHTML="<div class='card'><h2>🔮 Horoscope</h2><p>Apni paidaish ki tareekh chunein</p><input type='date' id='dob' style='width:90%'><br><button onclick='calcHoro()'>Batayein</button><div id='hres'></div></div>";
+}
+function calcHoro(){
+let v=document.getElementById("dob").value;if(!v)return;
+let d=new Date(v),day=d.getDate(),mon=d.getMonth()+1;
+let signs=[[19,"Capricorn ♑"],[18,"Aquarius ♒"],[20,"Pisces ♓"],[19,"Aries ♈"],[20,"Taurus ♉"],[20,"Gemini ♊"],[22,"Cancer ♋"],[22,"Leo ♌"],[22,"Virgo ♍"],[22,"Libra ♎"],[21,"Scorpio ♏"],[21,"Sagittarius ♐"],[31,"Capricorn ♑"]];
+let sign=day<=signs[mon-1][0]?signs[mon-1][1]:signs[mon][1];
+let luck=["Aaj paisa aur kaam mein behtari ka din hai.","Aaj kisi purane dost se achi khabar milegi.","Aaj sabr karein, shaam ko raasta khulega.","Aaj sehat ka khayal rakhein, paani zyada piyein.","Aaj naya kaam shuru karne ka acha din hai.","Aaj ghar walon ke saath waqt guzarein."];
+let n=(day+mon+new Date().getDate())%luck.length;
+document.getElementById("hres").innerHTML="<h3>"+sign+"</h3><p>"+luck[n]+"</p><p>Qismat ka number: "+((day*mon)%9+1)+"</p>";
+}
+function showQuantum(){
+mode="quantum";hideSend("⚛ Quantum");
+document.getElementById("box").innerHTML="<div class='card'><h2>⚛ Quantum</h2><p>Button dabayein, quantum number nikle ga</p><div class='big' id='qnum'>?</div><button onclick='qRoll()'>Number nikalein</button><br><button onclick='qCoin()'>Sikka uchhalein</button><div id='qcoin' class='big'></div></div>";
+}
+function qRoll(){let a=new Uint32Array(1);crypto.getRandomValues(a);document.getElementById("qnum").textContent=a[0]%100+1}
+function qCoin(){let a=new Uint8Array(1);crypto.getRandomValues(a);document.getElementById("qcoin").textContent=a[0]%2?"🪙 Seedha":"🪙 Ulta"}
+async function showFace(){
+mode="face";hideSend("😊 Face");
+let r=await fetch(URL_+"profiles?select=photo&phone=eq."+mePhone,{headers:H});
+let d=await r.json();myPhoto=(d[0]&&d[0].photo)||"";
+let frame=localStorage.getItem("kframe")||"8px solid #d4af37";
+document.getElementById("box").innerHTML="<div class='card'><h2>"+esc(meName)+"</h2><div class='faceWrap'><img src='"+(myPhoto||"")+"'><div class='faceFrame' style='border:"+frame+"'></div></div><br>"+
+"<button onclick=\"setFrame('8px solid #d4af37')\">👑 Sunehra</button>"+
+"<button onclick=\"setFrame('8px solid #0b5ed7')\">💙 Neela</button>"+
+"<button onclick=\"setFrame('8px solid #198754')\">💚 Sabz</button>"+
+"<button onclick=\"setFrame('8px dashed #e11d48')\">❤️ Gulabi</button><br>"+
+"<button onclick=\"document.getElementById('photoFile').click()\">📷 Photo badlein</button></div>";
+}
+function setFrame(f){localStorage.setItem("kframe",f);showFace()}
+
+/* ---------- Chat (original) ---------- */
 function toggleEmoji(){let b=document.getElementById("emojiBar");b.style.display=b.style.display==="block"?"none":"block"}
 function addEmoji(e){let t=document.getElementById("text");t.value+=e;t.focus()}
 async function toggleRecord(){
@@ -87,20 +275,16 @@ let btn=document.getElementById("micBtn");
 if(recorder&&recorder.state==="recording"){recorder.stop();return}
 try{
 let stream=await navigator.mediaDevices.getUserMedia({audio:true});
-recorder=new MediaRecorder(stream);
-chunks=[];
+recorder=new MediaRecorder(stream);chunks=[];
 recorder.ondataavailable=e=>chunks.push(e.data);
 recorder.onstop=function(){
 btn.textContent="🎤";btn.classList.remove("rec");
 stream.getTracks().forEach(t=>t.stop());
 let blob=new Blob(chunks,{type:recorder.mimeType});
 if(blob.size>900000){alert("Awaz bohat lambi hai, choti bhejein");return}
-let r=new FileReader();
-r.onload=()=>postMessage("AUD::"+r.result);
-r.readAsDataURL(blob);
+let r=new FileReader();r.onload=()=>postMessage("AUD::"+r.result);r.readAsDataURL(blob);
 };
-recorder.start();
-btn.textContent="⏹";btn.classList.add("rec");
+recorder.start();btn.textContent="⏹";btn.classList.add("rec");
 }catch(e){alert("Mic ki ijazat dein: "+e.message)}
 }
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML}
@@ -110,47 +294,37 @@ function isOnline(p){return p.last_seen&&(Date.now()-new Date(p.last_seen).getTi
 function seenText(p){return isOnline(p)?"🟢 Online":(p.last_seen?"Last seen "+fullWhen(p.last_seen):"⚪ Offline")}
 function scrollDown(){let b=document.getElementById("box");b.scrollTop=b.scrollHeight}
 function draw(html){if(html!==lastHtml){lastHtml=html;document.getElementById("box").innerHTML=html;scrollDown()}}
-async function patchMe(data){
-if(!mePhone)return;
-await fetch(URL_+"profiles?phone=eq."+mePhone,{method:"PATCH",headers:H,body:JSON.stringify(data)});
-}
+async function patchMe(data){if(!mePhone)return;await fetch(URL_+"profiles?phone=eq."+mePhone,{method:"PATCH",headers:H,body:JSON.stringify(data)})}
 function heartbeat(){patchMe({last_seen:new Date().toISOString()})}
 function typing(){
 patchMe({typing_to:mode==="private"?otherPhone:"public",last_seen:new Date().toISOString()});
-clearTimeout(typingTimer);
-typingTimer=setTimeout(()=>patchMe({typing_to:null}),3000);
+clearTimeout(typingTimer);typingTimer=setTimeout(()=>patchMe({typing_to:null}),3000);
 }
 function shrink(file,size,cb){
 let img=new Image(),url=URL.createObjectURL(file);
 img.onload=function(){
 let s=Math.min(1,size/Math.max(img.width,img.height));
-let c=document.createElement("canvas");
-c.width=img.width*s;c.height=img.height*s;
+let c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;
 c.getContext("2d").drawImage(img,0,0,c.width,c.height);
 cb(c.toDataURL("image/jpeg",0.7));
-};
-img.src=url;
+};img.src=url;
 }
 function setPhoto(input){
 if(!input.files[0])return;
-shrink(input.files[0],200,async d=>{
-await patchMe({photo:d});
-alert("Profile photo lag gayi");
-if(mode==="people")showPeople();
-});
+shrink(input.files[0],200,async d=>{await patchMe({photo:d});alert("Profile photo lag gayi");if(mode==="people")showPeople();if(mode==="face")showFace()});
 }
 function sendImage(input){
 if(!input.files[0])return;
-shrink(input.files[0],800,d=>postMessage("IMG::"+d));
-input.value="";
+shrink(input.files[0],800,d=>postMessage("IMG::"+d));input.value="";
 }
 async function join(){
 meName=document.getElementById("name").value.trim();
-mePhone=document.getElementById("phone").value.replace(/[^0-9]/g,"");
-if(mePhone[0]=="3")mePhone="0"+mePhone;  
-if(!meName||!mePhone){alert("Name and mobile number likhein");return}
-localStorage.setItem("kname",meName);
-localStorage.setItem("kphone",mePhone);
+let dial=document.getElementById("country").value;
+let num=document.getElementById("phone").value.replace(/[^0-9]/g,"");
+if(num.startsWith("0"))num=num.slice(1);
+mePhone=dial.replace("+","")+num;
+if(!meName||!num){alert("Name and mobile number likhein");return}
+localStorage.setItem("kname",meName);localStorage.setItem("kphone",mePhone);
 await fetch(URL_+"profiles?on_conflict=phone",{method:"POST",headers:{...H,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify({phone:mePhone,username:meName,last_seen:new Date().toISOString()})});
 start();
 }
@@ -159,32 +333,27 @@ document.getElementById("login").style.display="none";
 document.getElementById("app").style.display="flex";
 heartbeat();showPublic();checkUnread();
 }
-function logout(){
-patchMe({typing_to:null});
-localStorage.removeItem("kname");
-localStorage.removeItem("kphone");
-location.reload();
-}
+function logout(){patchMe({typing_to:null});localStorage.removeItem("kname");localStorage.removeItem("kphone");location.reload()}
 function bodyHtml(text){
 text=text||"";
 if(text.startsWith("IMG::"))return "<img src='"+text.slice(5)+"'>";
 if(text.startsWith("AUD::"))return "<audio controls src='"+text.slice(5)+"'></audio>";
+if(text.startsWith("VID::"))return "<video controls playsinline src='"+text.slice(5)+"'></video>";
 return esc(text).replace(/\n/g,"<br>");
 }
+function isMedia(t){t=t||"";return t.startsWith("IMG::")||t.startsWith("AUD::")||t.startsWith("VID::")}
 function msgHtml(m,name,text,mine,table){
 let tick="";
 if(table==="private_messages"&&mine)tick=m.seen_at?" <span class='tick'>✓✓</span>":" ✓";
-let media=(text||"").startsWith("IMG::")||(text||"").startsWith("AUD::");
 let h="<div class='msg"+(mine?" me":"")+"'><b>"+esc(name)+"</b><br>";
 h+=bodyHtml(text)+"<small>"+when(m.created_at)+tick+"</small><br>";
-if(!media)h+="<button onclick=\"setReply('"+encodeURIComponent(name+": "+text)+"')\">Reply</button>";
-if(mine&&m.id&&!media)h+="<button onclick=\"editMsg('"+table+"','"+m.id+"','"+encodeURIComponent(text)+"')\">Edit</button>";
+if(!isMedia(text))h+="<button onclick=\"setReply('"+encodeURIComponent(name+": "+text)+"')\">Reply</button>";
+if(mine&&m.id&&!isMedia(text))h+="<button onclick=\"editMsg('"+table+"','"+m.id+"','"+encodeURIComponent(text)+"')\">Edit</button>";
 if(mine&&m.id)h+="<button onclick=\"delMsg('"+table+"','"+m.id+"')\">Delete</button>";
 return h+"</div>";
 }
 async function editMsg(table,id,enc){
-let t=prompt("Naya message likhein",decodeURIComponent(enc));
-if(!t)return;
+let t=prompt("Naya message likhein",decodeURIComponent(enc));if(!t)return;
 let field=table==="private_messages"?"encrypted_message":"message";
 let body={};body[field]=t;
 let r=await fetch(URL_+table+"?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify(body)});
@@ -193,16 +362,13 @@ lastHtml="";refresh();
 }
 async function showStatus(){
 let el=document.getElementById("status");
-if(mode==="people"){el.textContent="";return}
 if(mode==="private"){
 let r=await fetch(URL_+"profiles?select=*&phone=eq."+otherPhone,{headers:H});
-let d=await r.json();
-if(!d[0])return;
+let d=await r.json();if(!d[0])return;
 el.textContent=d[0].typing_to===mePhone?otherName+" likh raha hai...":seenText(d[0]);
-}else{
+}else if(mode==="public"){
 let r=await fetch(URL_+"profiles?select=username,phone&typing_to=eq.public",{headers:H});
-let d=await r.json();
-if(!Array.isArray(d))return;
+let d=await r.json();if(!Array.isArray(d))return;
 let names=d.filter(p=>p.phone!==mePhone).map(p=>p.username);
 el.textContent=names.length?names.join(", ")+" likh raha hai...":"";
 }
@@ -212,8 +378,7 @@ mode="public";otherPhone="";
 document.getElementById("title").textContent="Public Chat";
 document.getElementById("sendRow").style.display="flex";
 let r=await fetch(URL_+"public_messages?select=*&order=created_at.asc",{headers:H});
-let data=await r.json();
-if(!Array.isArray(data))return;
+let data=await r.json();if(!Array.isArray(data))return;
 draw(data.filter(m=>!blocked.includes(m.phone)).map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""));
 showStatus();
 }
@@ -224,13 +389,13 @@ document.getElementById("status").textContent="";
 document.getElementById("sendRow").style.display="none";
 document.getElementById("emojiBar").style.display="none";
 let r=await fetch(URL_+"profiles?select=*&username=not.is.null",{headers:H});
-let data=await r.json();
-if(!Array.isArray(data))return;
+let data=await r.json();if(!Array.isArray(data))return;
 let q=(document.getElementById("search")||{}).value||"";
 let list=data.filter(p=>p.phone!==mePhone);
 document.getElementById("box").innerHTML=
 "<input id='search' placeholder='Search name' value='"+esc(q)+"' oninput='filterPeople(this.value)'>"+
 "<div id='plist'>"+list.map(p=>personHtml(p)).join("")+"</div>"+
+"<button onclick='invite()'>📩 Doston ko bulayein</button>"+
 (blocked.length?"<button onclick='unblockAll()'>Unblock all ("+blocked.length+")</button>":"");
 filterPeople(q);
 }
@@ -243,17 +408,8 @@ h+="<b>"+(isOnline(p)?"🟢 ":"⚪ ")+esc(p.username)+"</b><br>";
 h+=esc(p.phone)+"<br><small>"+seenText(p)+"</small></span></div>";
 return h;
 }
-function filterPeople(q){
-q=(q||"").toLowerCase();
-document.querySelectorAll(".person").forEach(e=>e.style.display=e.dataset.name.includes(q)?"block":"none");
-}
-function blockUser(phone){
-if(confirm("Block kar dein?")){
-blocked.push(phone);
-localStorage.setItem("kblocked",JSON.stringify(blocked));
-showPeople();
-}
-}
+function filterPeople(q){q=(q||"").toLowerCase();document.querySelectorAll(".person").forEach(e=>e.style.display=e.dataset.name.includes(q)?"block":"none")}
+function blockUser(phone){if(confirm("Block kar dein?")){blocked.push(phone);localStorage.setItem("kblocked",JSON.stringify(blocked));showPeople()}}
 function unblockAll(){blocked=[];localStorage.setItem("kblocked","[]");showPeople()}
 async function openPrivate(phone,nameEnc){
 mode="private";otherPhone=phone;otherName=decodeURIComponent(nameEnc);
@@ -262,16 +418,14 @@ document.getElementById("sendRow").style.display="flex";
 await fetch(URL_+"private_messages?sender_phone=eq."+otherPhone+"&receiver_phone=eq."+mePhone+"&seen_at=is.null",{method:"PATCH",headers:H,body:JSON.stringify({seen_at:new Date().toISOString()})});
 let q="private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc";
 let r=await fetch(URL_+q,{headers:H});
-let data=await r.json();
-if(!Array.isArray(data))return;
+let data=await r.json();if(!Array.isArray(data))return;
 draw(data.map(m=>msgHtml(m,m.sender_phone===mePhone?meName:otherName,m.encrypted_message,m.sender_phone===mePhone,"private_messages")).join("")||"<p>No messages yet</p>");
 localStorage.setItem("kseen_"+otherPhone,Date.now());
 checkUnread();showStatus();
 }
 function setReply(enc){
 replyTo=decodeURIComponent(enc);
-let b=document.getElementById("replyBar");
-b.style.display="block";
+let b=document.getElementById("replyBar");b.style.display="block";
 b.innerHTML="Reply: "+esc(replyTo)+" <button onclick='clearReply()'>X</button>";
 document.getElementById("text").focus();
 }
@@ -286,8 +440,7 @@ function checkRules(t){
 let until=+localStorage.getItem("kbanuntil")||0;
 if(Date.now()<until){alert("Aap par pabandi hai");return false}
 if(badWords.some(w=>t.toLowerCase().includes(w))){
-let n=(+localStorage.getItem("kwarn")||0)+1;
-localStorage.setItem("kwarn",n);
+let n=(+localStorage.getItem("kwarn")||0)+1;localStorage.setItem("kwarn",n);
 if(n>=3){localStorage.setItem("kbanuntil",Date.now()+15*24*60*60*1000);alert("15 din ki pabandi lag gayi")}
 else alert("Warning "+n);
 return false;
@@ -303,14 +456,20 @@ r=await fetch(URL_+"public_messages",{method:"POST",headers:H,body:JSON.stringif
 }
 if(!r.ok){alert("Error: "+await r.text());return false}
 patchMe({typing_to:null});
- if(mode==="private"&&otherPhone.startsWith("030000"))askAI(t); 
-lastHtml="";refresh();
-return true;
+if(mode==="private"&&otherPhone.startsWith("030000"))askAI(t);
+lastHtml="";refresh();return true;
 }
-async function askAI(t){try{let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:H,body:JSON.stringify({message:t})});let d=await r.json();let ans="AI: "+(d.reply||d.answer||d.text||JSON.stringify(d));let z=await fetch(SB+"/rest/v1/private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:ans})});alert(z.status+" "+await z.text());loadChat()}catch(e){alert(e)}}
+async function askAI(t){
+try{
+let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:H,body:JSON.stringify({message:t})});
+let d=await r.json();
+let ans="AI: "+(d.reply||d.answer||d.text||JSON.stringify(d));
+await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:otherPhone,receiver_phone:mePhone,encrypted_message:ans})});
+lastHtml="";refresh();
+}catch(e){alert("AI jawab nahi de saka: "+e.message)}
+}
 async function send(){
-let t=document.getElementById("text").value.trim();
-if(!t)return;
+let t=document.getElementById("text").value.trim();if(!t)return;
 if(!checkRules(t))return;
 if(replyTo)t="Reply: "+replyTo+"\n"+t;
 let ok=await postMessage(t);
@@ -319,10 +478,10 @@ if(ok){document.getElementById("text").value="";clearReply();document.getElement
 async function checkUnread(){
 if(!mePhone)return;
 let r=await fetch(URL_+"private_messages?select=sender_phone,created_at&receiver_phone=eq."+mePhone,{headers:H});
-let data=await r.json();
-if(!Array.isArray(data))return;
+let data=await r.json();if(!Array.isArray(data))return;
 let n=data.filter(m=>new Date(m.created_at).getTime()>(+localStorage.getItem("kseen_"+m.sender_phone)||0)).length;
-document.getElementById("badge").textContent=n?"("+n+")":"";
+let b=document.querySelector("[data-t='people']");
+if(b)b.textContent=(T[localStorage.getItem("klang")||"ur"]||T.en).people+(n?" ("+n+")":"");
 }
 function refresh(){
 heartbeat();
