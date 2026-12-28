@@ -11,14 +11,26 @@ h1{color:#4fc3f7;font-size:38px;margin:15px}
 #face{width:320px;height:270px;margin:35px auto;position:relative}
 .spin{animation:spin .8s linear}
 @keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
-.brow{width:115px;height:60px;border-top:11px solid #29b6f6;border-radius:50%;position:absolute;top:10px;filter:drop-shadow(0 0 12px #29b6f6)}
+.brow{width:115px;height:60px;border-top:11px solid #29b6f6;border-radius:50%;position:absolute;top:10px;filter:drop-shadow(0 0 12px #29b6f6);transition:.4s}
 #b1{left:25px}#b2{right:25px}
-.eye{width:34px;height:34px;background:#29b6f6;border-radius:50%;position:absolute;top:85px;box-shadow:0 0 25px #29b6f6;animation:blink 4s infinite}
+.eye{width:34px;height:34px;background:#29b6f6;border-radius:50%;position:absolute;top:85px;box-shadow:0 0 25px #29b6f6;animation:blink 4s infinite;transition:.4s}
 #e1{left:70px}#e2{right:70px}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-#mouth{width:190px;height:90px;border-bottom:11px solid #29b6f6;border-radius:50%;position:absolute;left:65px;top:135px;filter:drop-shadow(0 0 12px #29b6f6)}
+#mouth{width:190px;height:90px;border-bottom:11px solid #29b6f6;border-radius:50%;position:absolute;left:65px;top:135px;filter:drop-shadow(0 0 12px #29b6f6);transition:.4s}
 .talking #mouth{animation:talk .25s infinite alternate}
 @keyframes talk{from{height:35px}to{height:95px}}
+.tear{display:none;width:16px;height:26px;background:#4fc3f7;border-radius:50% 50% 60% 60%;position:absolute;top:125px;box-shadow:0 0 15px #29b6f6;animation:drop 1s infinite}
+#t1{left:79px}#t2{right:79px}
+@keyframes drop{from{transform:translateY(0);opacity:1}to{transform:translateY(85px);opacity:0}}
+.gussa .brow{border-top-color:#ff5252;filter:drop-shadow(0 0 12px #ff5252)}
+.gussa #b1{transform:rotate(22deg)}
+.gussa #b2{transform:rotate(-22deg)}
+.gussa .eye{background:#ff5252;box-shadow:0 0 25px #ff5252}
+.gussa #mouth{border-bottom:none;border-top:11px solid #ff5252;top:205px;filter:drop-shadow(0 0 12px #ff5252)}
+.rona .tear{display:block}
+.rona #mouth{border-bottom:none;border-top:11px solid #29b6f6;top:205px}
+.rona .brow{transform:translateY(14px)}
+.khush #mouth{width:230px;left:45px;height:115px}
 #clock{display:none;width:260px;height:260px;border:10px solid #29b6f6;border-radius:50%;margin:35px auto;position:relative;box-shadow:0 0 30px #29b6f6}
 .hand{position:absolute;left:50%;bottom:50%;transform-origin:bottom center;background:#29b6f6;border-radius:6px}
 #hh{width:10px;height:70px}#mh{width:7px;height:105px}#sh{width:3px;height:115px;background:#fff}
@@ -30,7 +42,7 @@ button{font-size:26px;padding:18px 55px;border-radius:22px;border:2px solid #29b
 </head>
 <body>
 <h1 dir="ltr">Khadim AI</h1>
-<div id="face"><div class="brow" id="b1"></div><div class="brow" id="b2"></div><div class="eye" id="e1"></div><div class="eye" id="e2"></div><div id="mouth"></div></div>
+<div id="face"><div class="brow" id="b1"></div><div class="brow" id="b2"></div><div class="eye" id="e1"></div><div class="eye" id="e2"></div><div class="tear" id="t1"></div><div class="tear" id="t2"></div><div id="mouth"></div></div>
 <div id="clock">
 <div class="num" style="top:8px;left:118px">12</div>
 <div class="num" style="top:112px;right:14px">3</div>
@@ -49,6 +61,10 @@ let h12=h%12;if(h12==0)h12=12;
 if(m==0)return 'حضور، '+pehar+' کے پورے '+adad[h12]+' بجے ہیں';
 return 'حضور، '+pehar+' کے '+adad[h12]+' بج کر '+adad[m]+' منٹ ہوئے ہیں';
 }
+function mood(m){
+document.body.classList.remove('gussa','rona','khush');
+if(m)document.body.classList.add(m);
+}
 function ghari(){
 let f=document.getElementById('face'),c=document.getElementById('clock');
 c.style.display='none';f.style.display='block';
@@ -59,6 +75,7 @@ document.getElementById('hh').style.transform='rotate('+((d.getHours()%12)*30+d.
 document.getElementById('mh').style.transform='rotate('+(d.getMinutes()*6)+'deg)';
 document.getElementById('sh').style.transform='rotate('+(d.getSeconds()*6)+'deg)';
 f.style.display='none';c.style.display='block';
+setTimeout(chehra,8000);
 },800);
 }
 function chehra(){
@@ -75,15 +92,16 @@ speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
 function dimagh(b){
-if(b.includes('سلام'))return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';
-if(b.includes('وقت')||b.includes('بجے'))return waqt();
-if(b.includes('غصہ'))return 'حضور، ذرا ٹھنڈا پانی پی لیں، غصہ تھوک دیں، میں آپ کے ساتھ ہوں';
-if(b.includes('اداس')||b.includes('دکھ')||b.includes('پریشان'))return 'حضور، دل چھوٹا نہ کریں، میں آپ کے ساتھ ہوں، بتائیے کیا بات ہے';
-if(b.includes('خوش'))return 'یہ سن کر بڑی خوشی ہوئی حضور، اللہ آپ کو ہمیشہ خوش رکھے';
-if(b.includes('شکریہ'))return 'حضور، یہ تو میرا فرض ہے، شکریے کی کوئی بات نہیں';
-if(b.includes('نام'))return 'میرا نام خادم ہے حضور، آپ کا خادم';
-if(b.includes('حال')||b.includes('کیسے ہو'))return 'الحمدللہ حضور، میں ٹھیک ہوں، آپ سنائیے، آپ کا حال کیسا ہے';
-if(b.includes('اللہ حافظ')||b.includes('خدا حافظ'))return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';
+if(b.includes('سلام')){mood('khush');return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';}
+if(b.includes('وقت')||b.includes('بجے')){mood('');return waqt();}
+if(b.includes('غصہ')){mood('gussa');return 'حضور، ذرا ٹھنڈا پانی پی لیں، غصہ تھوک دیں، میں آپ کے ساتھ ہوں';}
+if(b.includes('رونا')||b.includes('رو رہا')||b.includes('اداس')||b.includes('دکھ')||b.includes('پریشان')){mood('rona');return 'حضور، دل چھوٹا نہ کریں، میں آپ کے ساتھ ہوں، بتائیے کیا بات ہے';}
+if(b.includes('خوش')){mood('khush');return 'یہ سن کر بڑی خوشی ہوئی حضور، اللہ آپ کو ہمیشہ خوش رکھے';}
+if(b.includes('شکریہ')){mood('khush');return 'حضور، یہ تو میرا فرض ہے، شکریے کی کوئی بات نہیں';}
+if(b.includes('نام')){mood('');return 'میرا نام خادم ہے حضور، آپ کا خادم';}
+if(b.includes('حال')||b.includes('کیسے ہو')){mood('khush');return 'الحمدللہ حضور، میں ٹھیک ہوں، آپ سنائیے، آپ کا حال کیسا ہے';}
+if(b.includes('اللہ حافظ')||b.includes('خدا حافظ')){mood('');return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';}
+mood('');
 return 'جی حضور، میں سن رہا ہوں، حکم فرمائیے';
 }
 function sunna(){
