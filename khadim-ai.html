@@ -1,26 +1,45 @@
 <!DOCTYPE html>
+<!-- طے شدہ چہرہ: کالا پس منظر، چمکتی نیلی بھنویں، آنکھیں اور مسکراہٹ، اوپر Khadim AI -->
 <html lang="ur" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>خادم</title>
+<title>Khadim AI</title>
 <style>
-body{background:#0b1020;color:#fff;font-family:sans-serif;text-align:center;margin:0;padding:20px}
-#face{width:220px;height:220px;background:#ffd54f;border-radius:50%;margin:25px auto;position:relative}
-.eye{width:26px;height:26px;background:#222;border-radius:50%;position:absolute;top:75px;animation:blink 4s infinite}
-#e1{left:55px}#e2{right:55px}
+body{background:#000;color:#7fd4ff;font-family:sans-serif;text-align:center;margin:0;padding:20px}
+h1{color:#4fc3f7;font-size:38px;margin:15px}
+#face{width:320px;height:270px;margin:35px auto;position:relative}
+.spin{animation:spin .8s linear}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+.brow{width:115px;height:60px;border-top:11px solid #29b6f6;border-radius:50%;position:absolute;top:10px;filter:drop-shadow(0 0 12px #29b6f6)}
+#b1{left:25px}#b2{right:25px}
+.eye{width:34px;height:34px;background:#29b6f6;border-radius:50%;position:absolute;top:85px;box-shadow:0 0 25px #29b6f6;animation:blink 4s infinite}
+#e1{left:70px}#e2{right:70px}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-#mouth{width:90px;height:45px;border-bottom:8px solid #222;border-radius:50%;position:absolute;left:65px;top:115px}
+#mouth{width:190px;height:90px;border-bottom:11px solid #29b6f6;border-radius:50%;position:absolute;left:65px;top:135px;filter:drop-shadow(0 0 12px #29b6f6)}
 .talking #mouth{animation:talk .25s infinite alternate}
-@keyframes talk{from{height:10px}to{height:50px}}
-#txt{font-size:23px;min-height:70px;line-height:1.7}
-button{font-size:55px;border-radius:50%;width:115px;height:115px;border:none;background:#1e88e5}
+@keyframes talk{from{height:35px}to{height:95px}}
+#clock{display:none;width:260px;height:260px;border:10px solid #29b6f6;border-radius:50%;margin:35px auto;position:relative;box-shadow:0 0 30px #29b6f6}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:bottom center;background:#29b6f6;border-radius:6px}
+#hh{width:10px;height:70px}#mh{width:7px;height:105px}#sh{width:3px;height:115px;background:#fff}
+#dot{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;left:121px;top:121px}
+.num{position:absolute;font-size:26px;color:#7fd4ff}
+#txt{font-size:22px;min-height:65px;line-height:1.7}
+button{font-size:26px;padding:18px 55px;border-radius:22px;border:2px solid #29b6f6;background:#06283d;color:#fff}
 </style>
 </head>
 <body>
-<div id="face"><div class="eye" id="e1"></div><div class="eye" id="e2"></div><div id="mouth"></div></div>
+<h1 dir="ltr">Khadim AI</h1>
+<div id="face"><div class="brow" id="b1"></div><div class="brow" id="b2"></div><div class="eye" id="e1"></div><div class="eye" id="e2"></div><div id="mouth"></div></div>
+<div id="clock">
+<div class="num" style="top:8px;left:118px">12</div>
+<div class="num" style="top:112px;right:14px">3</div>
+<div class="num" style="bottom:8px;left:124px">6</div>
+<div class="num" style="top:112px;left:14px">9</div>
+<div class="hand" id="hh"></div><div class="hand" id="mh"></div><div class="hand" id="sh"></div><div id="dot"></div>
+</div>
 <div id="txt">بات کرنے کے لیے بٹن دبائیں</div>
-<button onclick="sunna()">🎤</button>
+<button onclick="sunna()">🎤 بات کریں</button>
 <script>
 let adad=['صفر','ایک','دو','تین','چار','پانچ','چھ','سات','آٹھ','نو','دس','گیارہ','بارہ','تیرہ','چودہ','پندرہ','سولہ','سترہ','اٹھارہ','انیس','بیس','اکیس','بائیس','تئیس','چوبیس','پچیس','چھبیس','ستائیس','اٹھائیس','انتیس','تیس','اکتیس','بتیس','تینتیس','چونتیس','پینتیس','چھتیس','سینتیس','اڑتیس','انتالیس','چالیس','اکتالیس','بیالیس','تینتالیس','چوالیس','پینتالیس','چھیالیس','سینتالیس','اڑتالیس','انچاس','پچاس','اکاون','باون','ترپن','چون','پچپن','چھپن','ستاون','اٹھاون','انسٹھ'];
 function waqt(){
@@ -29,6 +48,22 @@ let pehar=h<12?'صبح':h<17?'دوپہر':h<20?'شام':'رات';
 let h12=h%12;if(h12==0)h12=12;
 if(m==0)return 'حضور، '+pehar+' کے پورے '+adad[h12]+' بجے ہیں';
 return 'حضور، '+pehar+' کے '+adad[h12]+' بج کر '+adad[m]+' منٹ ہوئے ہیں';
+}
+function ghari(){
+let f=document.getElementById('face'),c=document.getElementById('clock');
+c.style.display='none';f.style.display='block';
+f.classList.remove('spin');void f.offsetWidth;f.classList.add('spin');
+setTimeout(()=>{
+let d=new Date();
+document.getElementById('hh').style.transform='rotate('+((d.getHours()%12)*30+d.getMinutes()*.5)+'deg)';
+document.getElementById('mh').style.transform='rotate('+(d.getMinutes()*6)+'deg)';
+document.getElementById('sh').style.transform='rotate('+(d.getSeconds()*6)+'deg)';
+f.style.display='none';c.style.display='block';
+},800);
+}
+function chehra(){
+document.getElementById('clock').style.display='none';
+document.getElementById('face').style.display='block';
 }
 function bolna(t){
 document.getElementById('txt').textContent=t;
@@ -60,7 +95,8 @@ document.getElementById('txt').textContent='جی حضور، سن رہا ہوں';
 r.onresult=e=>{
 let baat=e.results[0][0].transcript;
 document.getElementById('txt').textContent=baat;
-setTimeout(()=>bolna(dimagh(baat)),600);
+if(baat.includes('وقت')||baat.includes('بجے'))ghari();else chehra();
+setTimeout(()=>bolna(dimagh(baat)),900);
 };
 r.onerror=e=>{
 document.getElementById('txt').textContent='غلطی: '+e.error;
