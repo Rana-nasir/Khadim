@@ -6,38 +6,56 @@
 <title>خادم</title>
 <style>
 body{background:#0b1020;color:#fff;font-family:sans-serif;text-align:center;margin:0;padding:20px}
-#face{font-size:110px;margin:30px}
-#txt{font-size:22px;min-height:60px}
-button{font-size:60px;border-radius:50%;width:120px;height:120px;border:none;background:#1e88e5}
+#face{width:220px;height:220px;background:#ffd54f;border-radius:50%;margin:25px auto;position:relative}
+.eye{width:26px;height:26px;background:#222;border-radius:50%;position:absolute;top:75px;animation:blink 4s infinite}
+#e1{left:55px}#e2{right:55px}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#mouth{width:90px;height:45px;border-bottom:8px solid #222;border-radius:50%;position:absolute;left:65px;top:115px}
+.talking #mouth{animation:talk .25s infinite alternate}
+@keyframes talk{from{height:10px}to{height:50px}}
+#txt{font-size:23px;min-height:70px;line-height:1.7}
+button{font-size:55px;border-radius:50%;width:115px;height:115px;border:none;background:#1e88e5}
 </style>
 </head>
 <body>
-<div id="face">🙂</div>
+<div id="face"><div class="eye" id="e1"></div><div class="eye" id="e2"></div><div id="mouth"></div></div>
 <div id="txt">بات کرنے کے لیے بٹن دبائیں</div>
 <button onclick="sunna()">🎤</button>
 <script>
+let adad=['صفر','ایک','دو','تین','چار','پانچ','چھ','سات','آٹھ','نو','دس','گیارہ','بارہ','تیرہ','چودہ','پندرہ','سولہ','سترہ','اٹھارہ','انیس','بیس','اکیس','بائیس','تئیس','چوبیس','پچیس','چھبیس','ستائیس','اٹھائیس','انتیس','تیس','اکتیس','بتیس','تینتیس','چونتیس','پینتیس','چھتیس','سینتیس','اڑتیس','انتالیس','چالیس','اکتالیس','بیالیس','تینتالیس','چوالیس','پینتالیس','چھیالیس','سینتالیس','اڑتالیس','انچاس','پچاس','اکاون','باون','ترپن','چون','پچپن','چھپن','ستاون','اٹھاون','انسٹھ'];
+function waqt(){
+let d=new Date(),h=d.getHours(),m=d.getMinutes();
+let pehar=h<12?'صبح':h<17?'دوپہر':h<20?'شام':'رات';
+let h12=h%12;if(h12==0)h12=12;
+if(m==0)return 'حضور، '+pehar+' کے پورے '+adad[h12]+' بجے ہیں';
+return 'حضور، '+pehar+' کے '+adad[h12]+' بج کر '+adad[m]+' منٹ ہوئے ہیں';
+}
 function bolna(t){
 document.getElementById('txt').textContent=t;
 let u=new SpeechSynthesisUtterance(t);
 u.lang='ur-PK';
+u.onstart=()=>document.body.classList.add('talking');
+u.onend=()=>document.body.classList.remove('talking');
 speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
 function dimagh(b){
 if(b.includes('سلام'))return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';
-if(b.includes('غصہ'))return 'حضور، ذرا ٹھنڈا پانی پی لیں، میں آپ کے ساتھ ہوں';
-if(b.includes('اداس')||b.includes('دکھ'))return 'حضور، دکھ نہ کریں، میں آپ کے ساتھ ہوں';
-if(b.includes('خوش'))return 'یہ سن کر خوشی ہوئی حضور';
-if(b.includes('شکریہ'))return 'حضور، یہ تو میرا فرض ہے';
-if(b.includes('نام'))return 'میرا نام خادم ہے حضور';
-if(b.includes('وقت'))return 'حضور، وقت ہو گیا ہے '+new Date().toLocaleTimeString();
+if(b.includes('وقت')||b.includes('بجے'))return waqt();
+if(b.includes('غصہ'))return 'حضور، ذرا ٹھنڈا پانی پی لیں، غصہ تھوک دیں، میں آپ کے ساتھ ہوں';
+if(b.includes('اداس')||b.includes('دکھ')||b.includes('پریشان'))return 'حضور، دل چھوٹا نہ کریں، میں آپ کے ساتھ ہوں، بتائیے کیا بات ہے';
+if(b.includes('خوش'))return 'یہ سن کر بڑی خوشی ہوئی حضور، اللہ آپ کو ہمیشہ خوش رکھے';
+if(b.includes('شکریہ'))return 'حضور، یہ تو میرا فرض ہے، شکریے کی کوئی بات نہیں';
+if(b.includes('نام'))return 'میرا نام خادم ہے حضور، آپ کا خادم';
+if(b.includes('حال')||b.includes('کیسے ہو'))return 'الحمدللہ حضور، میں ٹھیک ہوں، آپ سنائیے، آپ کا حال کیسا ہے';
+if(b.includes('اللہ حافظ')||b.includes('خدا حافظ'))return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';
 return 'جی حضور، میں سن رہا ہوں، حکم فرمائیے';
 }
 function sunna(){
 let R=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!R){bolna('حضور، اس براؤزر میں آواز نہیں چلتی');return;}
 let r=new R();
-r.lang='ur-PK';
+r.lang='ur';
 document.getElementById('txt').textContent='جی حضور، سن رہا ہوں';
 r.onresult=e=>{
 let baat=e.results[0][0].transcript;
