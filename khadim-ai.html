@@ -58,7 +58,14 @@ input{font-size:20px;padding:14px;border-radius:18px;border:2px solid #29b6f6;ba
 const SB="https://nbnrmxethdthbadddyhd.supabase.co";
 const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
 let seekha=JSON.parse(localStorage.getItem("kseekha")||"{}");
+let program=JSON.parse(localStorage.getItem("kprogram")||"[]");
+let hukum=[];
 let sunRaha=false;
+function programChalao(){
+hukum=[];
+program.forEach(p=>{try{eval(p.code);}catch(e){}});
+}
+programChalao();
 let adad=['صفر','ایک','دو','تین','چار','پانچ','چھ','سات','آٹھ','نو','دس','گیارہ','بارہ','تیرہ','چودہ','پندرہ','سولہ','سترہ','اٹھارہ','انیس','بیس','اکیس','بائیس','تئیس','چوبیس','پچیس','چھبیس','ستائیس','اٹھائیس','انتیس','تیس','اکتیس','بتیس','تینتیس','چونتیس','پینتیس','چھتیس','سینتیس','اڑتیس','انتالیس','چالیس','اکتالیس','بیالیس','تینتالیس','چوالیس','پینتالیس','چھیالیس','سینتالیس','اڑتالیس','انچاس','پچاس','اکاون','باون','ترپن','چون','پچپن','چھپن','ستاون','اٹھاون','انسٹھ'];
 function waqt(){
 let d=new Date(),h=d.getHours(),m=d.getMinutes();
@@ -97,6 +104,11 @@ u.onend=()=>document.body.classList.remove('talking');
 speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
+async function aiSePooch(sawal){
+let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:sawal})});
+let d=await r.json();
+return d.reply||d.answer||d.text||JSON.stringify(d);
+}
 function nayaFunction(){
 let sawal=prompt("حضور، جب میں کیا سنوں تو یہ نیا کام کروں؟ وہ بات لکھیں");
 if(!sawal)return;
@@ -107,8 +119,26 @@ seekha[sawal]=jawab;
 localStorage.setItem("kseekha",JSON.stringify(seekha));
 bolna("حضور، نیا فنکشن اپنے اندر ڈال لیا ہے، اب آزما کر دیکھیں");
 }
+async function nayaProgram(){
+let tafseel=prompt("حضور، کیا نیا پروگرام بناؤں؟ مثال: جب میں کہوں سکہ، تو سکہ اچھال کر بتاؤ");
+if(!tafseel)return;
+bolna("حضور، پروگرام لکھ رہا ہوں، ذرا انتظار کریں");
+let hukumAI="Sirf JavaScript code likho, koi explanation nahi, koi ``` nahi. Code is shakal mein ho: hukum.push({lafz:'trigger lafz Urdu mein', kaam: async function(baat){ return 'Urdu jawab'; }}); Kaam ye hai: "+tafseel;
+try{
+let code=await aiSePooch(hukumAI);
+code=code.replace(/```javascript|```js|```/g,"").trim();
+if(!code.includes("hukum.push")){bolna("حضور، پروگرام ٹھیک نہیں لکھا گیا، دوبارہ کوشش کریں");return;}
+if(!confirm("حضور، میں نے یہ پروگرام لکھا ہے:\n\n"+code+"\n\nیہ اپنے اندر ڈال دوں؟")){bolna("ٹھیک ہے حضور، نہیں ڈالا");return;}
+program.push({tafseel:tafseel,code:code});
+localStorage.setItem("kprogram",JSON.stringify(program));
+programChalao();
+bolna("حضور، نیا پروگرام اپنے اندر ڈال لیا ہے، اب آزما کر دیکھیں");
+}catch(e){bolna("حضور، پروگرام نہیں لکھا گیا: "+e.message);}
+}
 async function dimagh(b){
+for(let h of hukum){if(b.includes(h.lafz)){mood('khush');return await h.kaam(b);}}
 for(let k in seekha){if(b.includes(k)){mood('khush');return seekha[k];}}
+if(b.includes('نیا پروگرام')){mood('khush');setTimeout(nayaProgram,1200);return 'جی حضور، نیا پروگرام لکھنے سے پہلے آپ سے پوچھ رہا ہوں';}
 if(b.includes('نیا فنکشن')||b.includes('سیکھو')){mood('khush');setTimeout(nayaFunction,1200);return 'جی حضور، نیا فنکشن ڈالنے سے پہلے آپ سے پوچھ رہا ہوں';}
 if(b.includes('سلام')){mood('khush');return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';}
 if(b.includes('وقت')||b.includes('بجے')){mood('');return waqt();}
@@ -121,11 +151,8 @@ if(b.includes('حال')||b.includes('کیسے ہو')){mood('khush');return 'ال
 if(b.includes('اللہ حافظ')||b.includes('خدا حافظ')){mood('');return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';}
 mood('');
 document.getElementById('txt').textContent='حضور، سوچ رہا ہوں...';
-try{
-let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:b})});
-let d=await r.json();
-return d.reply||d.answer||d.text||JSON.stringify(d);
-}catch(e){return 'حضور، AI سے رابطہ نہیں ہو رہا: '+e.message;}
+try{return await aiSePooch(b);}
+catch(e){return 'حضور، AI سے رابطہ نہیں ہو رہا: '+e.message;}
 }
 function jawabDo(baat){
 document.getElementById('txt').textContent=baat;
