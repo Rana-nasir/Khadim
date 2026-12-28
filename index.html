@@ -173,7 +173,7 @@ let r=await fetch(SB+"/auth/v1/otp",{method:"POST",headers:H,body:JSON.stringify
 if(r.ok){alert("Code email par bhej diya");document.getElementById("otp").style.display="block";document.getElementById("otpBtn").style.display="block"}
 else alert("Code nahi gaya. Supabase mein Email on karna hoga: "+await r.text());
 }
-let otpOk=false;async function verifyOtp(){let email=document.getElementById("email").value.trim();
+let otpOk=false;if(location.hash.includes('access_token')){otpOk=true;history.replaceState(null,'',location.pathname);setTimeout(()=>alert('Email tasdeeq ho gayi ✅ Ab naam aur mobile likh kar Join Khadim dabayen'),500);}async function verifyOtp(){let email=document.getElementById("email").value.trim();
 let token=document.getElementById("otp").value.trim();
 let r=await fetch(SB+"/auth/v1/verify",{method:"POST",headers:H,body:JSON.stringify({type:"email",email:email,token:token})});
 otpOk=r.ok;alert(r.ok?"Email tasdeeq ho gayi ✅":"Code ghalat hai");}
