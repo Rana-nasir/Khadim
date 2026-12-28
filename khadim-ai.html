@@ -126,7 +126,7 @@ function sunna(){
     }else if(/خوش|مزہ|زبردست|شکریہ/.test(baat)){
       halat('khushi');
       setTimeout(()=>bolna(khitab()+'، یہ سن کر خوشی ہوئی'),600);
-    }else{
+}else if(/غصہ|ناراض/.test(baat)){halat('gussa');setTimeout(()=>bolna(khitab()+'، آپ غصے میں لگ رہے ہیں، ذرا ٹھنڈا پانی پی لیں، میں آپ کے ساتھ ہوں۔'),600);}    }else{
     bolna(dimagh(baat));    }
   };
   r.onerror=()=>{halat('aam');txt.innerText='آواز نہیں آئی، دوبارہ دبائیں';};
