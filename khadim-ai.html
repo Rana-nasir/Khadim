@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!-- طے شدہ چہرہ: کالا پس منظر، چمکتی نیلی بھنویں، آنکھیں اور مسکراہٹ، اوپر Khadim AI -->
 <html lang="ur" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -53,6 +52,9 @@ button{font-size:26px;padding:18px 55px;border-radius:22px;border:2px solid #29b
 <div id="txt">بات کرنے کے لیے بٹن دبائیں</div>
 <button onclick="sunna()">🎤 بات کریں</button>
 <script>
+const SB="https://nbnrmxethdthbadddyhd.supabase.co";
+const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
+let seekha=JSON.parse(localStorage.getItem("kseekha")||"{}");
 let adad=['صفر','ایک','دو','تین','چار','پانچ','چھ','سات','آٹھ','نو','دس','گیارہ','بارہ','تیرہ','چودہ','پندرہ','سولہ','سترہ','اٹھارہ','انیس','بیس','اکیس','بائیس','تئیس','چوبیس','پچیس','چھبیس','ستائیس','اٹھائیس','انتیس','تیس','اکتیس','بتیس','تینتیس','چونتیس','پینتیس','چھتیس','سینتیس','اڑتیس','انتالیس','چالیس','اکتالیس','بیالیس','تینتالیس','چوالیس','پینتالیس','چھیالیس','سینتالیس','اڑتالیس','انچاس','پچاس','اکاون','باون','ترپن','چون','پچپن','چھپن','ستاون','اٹھاون','انسٹھ'];
 function waqt(){
 let d=new Date(),h=d.getHours(),m=d.getMinutes();
@@ -91,7 +93,19 @@ u.onend=()=>document.body.classList.remove('talking');
 speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
-function dimagh(b){
+function nayaFunction(){
+let sawal=prompt("حضور، جب میں کیا سنوں تو یہ نیا کام کروں؟ وہ بات لکھیں");
+if(!sawal)return;
+let jawab=prompt("اب بتائیں، اس کے جواب میں میں کیا کہوں؟");
+if(!jawab)return;
+if(!confirm("حضور، یہ نیا فنکشن اپنے اندر ڈال دوں؟\nجب آپ کہیں گے: "+sawal+"\nتو میں کہوں گا: "+jawab))return;
+seekha[sawal]=jawab;
+localStorage.setItem("kseekha",JSON.stringify(seekha));
+bolna("حضور، نیا فنکشن اپنے اندر ڈال لیا ہے، اب آزما کر دیکھیں");
+}
+async function dimagh(b){
+for(let k in seekha){if(b.includes(k)){mood('khush');return seekha[k];}}
+if(b.includes('نیا فنکشن')||b.includes('سیکھو')){mood('khush');setTimeout(nayaFunction,1200);return 'جی حضور، نیا فنکشن ڈالنے سے پہلے آپ سے پوچھ رہا ہوں';}
 if(b.includes('سلام')){mood('khush');return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';}
 if(b.includes('وقت')||b.includes('بجے')){mood('');return waqt();}
 if(b.includes('غصہ')){mood('gussa');return 'حضور، ذرا ٹھنڈا پانی پی لیں، غصہ تھوک دیں، میں آپ کے ساتھ ہوں';}
@@ -102,7 +116,12 @@ if(b.includes('نام')){mood('');return 'میرا نام خادم ہے حضور
 if(b.includes('حال')||b.includes('کیسے ہو')){mood('khush');return 'الحمدللہ حضور، میں ٹھیک ہوں، آپ سنائیے، آپ کا حال کیسا ہے';}
 if(b.includes('اللہ حافظ')||b.includes('خدا حافظ')){mood('');return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';}
 mood('');
-return 'جی حضور، میں سن رہا ہوں، حکم فرمائیے';
+document.getElementById('txt').textContent='حضور، سوچ رہا ہوں...';
+try{
+let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:b})});
+let d=await r.json();
+return d.reply||d.answer||d.text||JSON.stringify(d);
+}catch(e){return 'حضور، AI سے رابطہ نہیں ہو رہا: '+e.message;}
 }
 function sunna(){
 let R=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -114,7 +133,7 @@ r.onresult=e=>{
 let baat=e.results[0][0].transcript;
 document.getElementById('txt').textContent=baat;
 if(baat.includes('وقت')||baat.includes('بجے'))ghari();else chehra();
-setTimeout(()=>bolna(dimagh(baat)),900);
+setTimeout(()=>dimagh(baat).then(bolna),900);
 };
 r.onerror=e=>{
 document.getElementById('txt').textContent='غلطی: '+e.error;
