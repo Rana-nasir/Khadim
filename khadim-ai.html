@@ -128,8 +128,7 @@ function sunna(){
       setTimeout(()=>bolna(khitab()+'، یہ سن کر خوشی ہوئی'),600);
 }else if(/غصہ|ناراض/.test(baat)){halat('gussa');setTimeout(()=>bolna(khitab()+'، آپ غصے میں لگ رہے ہیں، ذرا ٹھنڈا پانی پی لیں، میں آپ کے ساتھ ہوں۔'),600)}else{
 else{bolna(dimagh(baat));}}; 
-  r.onerror=()=>{halat('aam');txt.innerText='آواز نہیں آئی، دوبارہ دبائیں';};
-}
+r.onerror=e=>{document.getElementById('txt').textContent='غلطی: '+e.error;};}
 
 function dimagh(baat){
 let k=khitab()+'، ابھی';  if(/سلام|السلام/.test(baat))return 'وعلیکم السلام '+k+'، میں حاضر ہوں۔ حکم فرمائیے، میں آپ کی کیا خدمت کر سکتا ہوں؟';
