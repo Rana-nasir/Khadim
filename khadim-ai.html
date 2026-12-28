@@ -36,7 +36,8 @@ h1{color:#4fc3f7;font-size:38px;margin:15px}
 #dot{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;left:121px;top:121px}
 .num{position:absolute;font-size:26px;color:#7fd4ff}
 #txt{font-size:22px;min-height:65px;line-height:1.7}
-button{font-size:26px;padding:18px 55px;border-radius:22px;border:2px solid #29b6f6;background:#06283d;color:#fff}
+button{font-size:24px;padding:16px 40px;border-radius:22px;border:2px solid #29b6f6;background:#06283d;color:#fff;margin:6px}
+input{font-size:20px;padding:14px;border-radius:18px;border:2px solid #29b6f6;background:#06283d;color:#fff;width:85%;text-align:center}
 </style>
 </head>
 <body>
@@ -50,11 +51,14 @@ button{font-size:26px;padding:18px 55px;border-radius:22px;border:2px solid #29b
 <div class="hand" id="hh"></div><div class="hand" id="mh"></div><div class="hand" id="sh"></div><div id="dot"></div>
 </div>
 <div id="txt">بات کرنے کے لیے بٹن دبائیں</div>
-<button onclick="sunna()">🎤 بات کریں</button>
+<button onclick="sunna()">🎤 بات کریں</button><br>
+<input id="likha" placeholder="یا یہاں لکھ کر پوچھیں">
+<button onclick="likhKar()">پوچھیں</button>
 <script>
 const SB="https://nbnrmxethdthbadddyhd.supabase.co";
 const KEY="sb_publishable_LzKq82tlCwSkVWkkhZ29cw_eUg43Jsj";
 let seekha=JSON.parse(localStorage.getItem("kseekha")||"{}");
+let sunRaha=false;
 let adad=['صفر','ایک','دو','تین','چار','پانچ','چھ','سات','آٹھ','نو','دس','گیارہ','بارہ','تیرہ','چودہ','پندرہ','سولہ','سترہ','اٹھارہ','انیس','بیس','اکیس','بائیس','تئیس','چوبیس','پچیس','چھبیس','ستائیس','اٹھائیس','انتیس','تیس','اکتیس','بتیس','تینتیس','چونتیس','پینتیس','چھتیس','سینتیس','اڑتیس','انتالیس','چالیس','اکتالیس','بیالیس','تینتالیس','چوالیس','پینتالیس','چھیالیس','سینتالیس','اڑتالیس','انچاس','پچاس','اکاون','باون','ترپن','چون','پچپن','چھپن','ستاون','اٹھاون','انسٹھ'];
 function waqt(){
 let d=new Date(),h=d.getHours(),m=d.getMinutes();
@@ -123,22 +127,34 @@ let d=await r.json();
 return d.reply||d.answer||d.text||JSON.stringify(d);
 }catch(e){return 'حضور، AI سے رابطہ نہیں ہو رہا: '+e.message;}
 }
-function sunna(){
-let R=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!R){bolna('حضور، اس براؤزر میں آواز نہیں چلتی');return;}
-let r=new R();
-r.lang='ur';
-document.getElementById('txt').textContent='جی حضور، سن رہا ہوں';
-r.onresult=e=>{
-let baat=e.results[0][0].transcript;
+function jawabDo(baat){
 document.getElementById('txt').textContent=baat;
 if(baat.includes('وقت')||baat.includes('بجے'))ghari();else chehra();
-setTimeout(()=>dimagh(baat).then(bolna),900);
-};
+setTimeout(()=>dimagh(baat).then(bolna),600);
+}
+function likhKar(){
+let b=document.getElementById('likha').value.trim();
+if(!b)return;
+document.getElementById('likha').value='';
+jawabDo(b);
+}
+function sunna(){
+if(sunRaha)return;
+let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){bolna('حضور، اس براؤزر میں آواز نہیں چلتی، نیچے لکھ کر پوچھیں');return;}
+speechSynthesis.cancel();
+let r=new R();
+r.lang='ur-PK';
+sunRaha=true;
+document.getElementById('txt').textContent='جی حضور، سن رہا ہوں، اب بولیں';
+r.onresult=e=>{sunRaha=false;jawabDo(e.results[0][0].transcript);};
 r.onerror=e=>{
-document.getElementById('txt').textContent='غلطی: '+e.error;
+sunRaha=false;
+if(e.error=='aborted')document.getElementById('txt').textContent='حضور، آواز رک گئی، بٹن ایک بار دبا کر فوراً بولیں، یا نیچے لکھ کر پوچھیں';
+else document.getElementById('txt').textContent='غلطی: '+e.error;
 };
-r.start();
+r.onend=()=>{sunRaha=false;};
+try{r.start();}catch(e){sunRaha=false;}
 }
 </script>
 </body>
