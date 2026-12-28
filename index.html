@@ -248,15 +248,51 @@ let d=await r.json();if(!Array.isArray(d))return;
 let v=d.filter(m=>(m.message||"").startsWith("VID::"));
 document.getElementById("vlist").innerHTML=v.length?v.map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""):"<div class='card'>Abhi koi video nahi. Pehli video aap lagayein!</div>";
 }
+async function shrinkVideo(f){
+return new Promise((resolve)=>{
+let v=document.createElement("video");
+v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(f);
+v.onloadedmetadata=function(){
+let scale=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+let c=document.createElement("canvas");
+c.width=Math.round(v.videoWidth*scale/2)*2;
+c.height=Math.round(v.videoHeight*scale/2)*2;
+let ctx=c.getContext("2d");
+let stream=c.captureStream(24);
+try{
+let ac=new AudioContext();
+let src=ac.createMediaElementSource(v);
+let dest=ac.createMediaStreamDestination();
+src.connect(dest);
+dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+}catch(e){}
+let rec;
+try{rec=new MediaRecorder(stream,{mimeType:"video/webm;codecs=vp8,opus",videoBitsPerSecond:700000})}
+catch(e){resolve(f);return}
+let parts=[];
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>resolve(new Blob(parts,{type:"video/webm"}));
+function draw(){
+if(v.ended||v.paused)return;
+ctx.drawImage(v,0,0,c.width,c.height);
+requestAnimationFrame(draw);
+}
+v.onended=()=>{try{rec.stop()}catch(e){}};
+rec.start();v.play();draw();
+};
+v.onerror=()=>resolve(f);
+});
+}
 async function sendVideo(input){
 let f=input.files[0];if(!f)return;
 if(f.size>50000000){alert("Video 50MB se bari hai");return}
-let name=Date.now()+"_"+mePhone+".mp4";
-alert("Video ja rahi hai, thora intezar karein...");
+alert("Video choti ho rahi hai, intezar karein...");
+let small=await shrinkVideo(f);
+let name=Date.now()+"_"+mePhone+".webm";
 let r=await fetch(SB+"/storage/v1/object/videos/"+name,{
 method:"POST",
-headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":f.type||"video/mp4"},
-body:f
+headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":small.type||"video/webm"},
+body:small
 });
 input.value="";
 if(!r.ok){alert("Video nahi gayi: "+await r.text());return}
@@ -265,8 +301,7 @@ mode="public";
 await postMessage("VID::"+url);
 showVideos();
 alert("Video lag gayi ✅");
-}
-function showWeather(){
+}function showWeather(){
 mode="weather";hideSend("🌦 Weather");
 document.getElementById("box").innerHTML="<div class='card'><h2>🌦 Mausam</h2><p id='wtext'>Location ki ijazat dein...</p></div>";
 navigator.geolocation.getCurrentPosition(async p=>{
