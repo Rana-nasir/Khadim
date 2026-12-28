@@ -169,7 +169,7 @@ else window.open("https://wa.me/?text="+encodeURIComponent(txt));
 async function sendOtp(){
 let email=document.getElementById("email").value.trim();
 if(!email){alert("Pehle email likhein");return}
-let r=await fetch(SB+"/auth/v1/otp",{method:"POST",headers:H,body:JSON.stringify({email:email,create_user:true})});
+let r=await fetch(SB+"/auth/v1/otp?redirect_to="+encodeURIComponent("https://rana-nasir.github.io/Khadim/"),{method:"POST",headers:H,body:JSON.stringify({email:email,create_user:true})});
 if(r.ok){alert("Code email par bhej diya");document.getElementById("otp").style.display="block";document.getElementById("otpBtn").style.display="block"}
 else alert("Code nahi gaya. Supabase mein Email on karna hoga: "+await r.text());
 }
