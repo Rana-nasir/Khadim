@@ -124,9 +124,9 @@ document.getElementById("clockDate").textContent=n.toLocaleDateString(undefined,
 /* Earth + Cameras (rasta 2: seedhay khulay cameras) */
 const CITIES=[["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,610],["Paris","France",48.85,2.35,540],["Los Angeles","America",34.05,-118.24,520],["Moscow","Russia",55.75,37.61,480],["Berlin","Germany",52.52,13.4,430],["Rome","Italy",41.9,12.49,390],["Madrid","Spain",40.41,-3.7,360],["Istanbul","Turkey",41,28.97,330],["Dubai","UAE",25.2,55.27,210],["Mumbai","India",19.07,72.87,180],["Delhi","India",28.61,77.2,160],["Karachi","Pakistan",24.86,67,45],["Lahore","Pakistan",31.55,74.34,38],["Islamabad","Pakistan",33.72,73.04,30]].sort((a,b)=>b[4]-a[4]);
 const DIRECT_CAMS={
-"London":[["Piccadilly Circus","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.jpg"],
-["A41 Swiss Cottage","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08959.jpg"],
-["Hendon Way","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.jpg"]],
+"London":[["Piccadilly Circus","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.mp4"],
+["A41 Swiss Cottage","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08959.mp4"],
+["Hendon Way","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.mp4"]],
 "New York":[["New York Camera 1","https://webcams.nyctmc.org/api/cameras/907af141-b289-47d3-9f41-edc7667cff7e/image"],
 ["New York Camera 2","https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image"],
 ["Queens Boulevard","https://webcams.nyctmc.org/api/cameras/e179ded3-4cdc-4110-ac9c-f12c20f9ccad/image"]]
@@ -173,10 +173,10 @@ if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}
 if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}
 Object.values(o).forEach(v=>findUrls(v,out));return out}
 function showCamImgs(list,title){let body=document.getElementById("camBody");
-body.innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map((c,i)=>"<p>"+esc(c[0])+"</p><img class='camImg' data-src='"+c[1]+"' src='"+c[1]+"'>").join("")+"<p>Har 3 second mein taza tasveer</p>";
-clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll(".camImg").forEach(im=>{let u=im.dataset.src;im.src=u+(u.includes("?")?"&":"?")+"t="+Date.now()})},3000)}
-async function openCameras(){if(!chosenCity)chosenCity=nearestCity();
-document.getElementById("camPanel").style.display="block";
+body.innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map(c=>"<p>"+esc(c[0])+"</p>"+(/\.mp4/i.test(c[1])?"<video class='camImg' src='"+c[1]+"' autoplay muted loop playsinline controls></video>":"<img class='camImg' data-src='"+c[1]+"' src='"+c[1]+"'>")).join("");
+clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll("img.camImg").forEach(im=>{im.src=im.dataset.src+(im.dataset.src.includes("?")?"&":"?")+"t="+Date.now()})},3000)}async function openCameras(){if(!chosenCity)chosenCity=nearestCity();
+}async function openCameras(){let city=nearestCity();
+                              document.getElementById("camPanel").style.display="block";
 let direct=DIRECT_CAMS[chosenCity[0]];
 if(direct){showCamImgs(direct,chosenCity[0]+" Live");return}
 let body=document.getElementById("camBody");
