@@ -122,15 +122,6 @@ hl((h+m/60)*Math.PI/6-Math.PI/2,70,9,hand);hl((m+s/60)*Math.PI/30-Math.PI/2,105,
 document.getElementById("clockDigital").textContent=n.toLocaleTimeString();
 document.getElementById("clockDate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 /* Earth + Cameras (rasta 2: seedhay khulay cameras) */
-const CITIES=[["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,610],["Paris","France",48.85,2.35,540],["Los Angeles","America",34.05,-118.24,520],["Moscow","Russia",55.75,37.61,480],["Berlin","Germany",52.52,13.4,430],["Rome","Italy",41.9,12.49,390],["Madrid","Spain",40.41,-3.7,360],["Istanbul","Turkey",41,28.97,330],["Dubai","UAE",25.2,55.27,210],["Mumbai","India",19.07,72.87,180],["Delhi","India",28.61,77.2,160],["Karachi","Pakistan",24.86,67,45],["Lahore","Pakistan",31.55,74.34,38],["Islamabad","Pakistan",33.72,73.04,30]].sort((a,b)=>b[4]-a[4]);
-const DIRECT_CAMS={
-"London":[["Piccadilly Circus","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.mp4"],
-["A41 Swiss Cottage","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08959.mp4"],
-["Hendon Way","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.mp4"]],
-"New York":[["New York Camera 1","https://webcams.nyctmc.org/api/cameras/907af141-b289-47d3-9f41-edc7667cff7e/image"],
-["New York Camera 2","https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image"],
-["Queens Boulevard","https://webcams.nyctmc.org/api/cameras/e179ded3-4cdc-4110-ac9c-f12c20f9ccad/image"]]
-};
 let earthObj=null,earthTarget=null,earthZoom=3.2,cityMapObj=null,chosenCity=null,camTimer=null,userMoved=false;
 function showEarth(){mode="earth";hideSend();chosenCity=null;userMoved=false;cityMapObj=null;
 document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Sheher chunein</div><div id='cityMap'></div>"+
@@ -168,26 +159,12 @@ function backToEarth(){let m=document.getElementById("cityMap");if(m)m.style.dis
 let b=document.getElementById("backEarth");if(b)b.style.display="none";
 let e=document.getElementById("enterCity");if(e)e.style.display="block";
 let l=document.getElementById("cityList");if(l)l.style.display="block";earthZoom=2.8}
-function findUrls(o,out){out=out||[];if(!o)return out;
-if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}
-if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}
-Object.values(o).forEach(v=>findUrls(v,out));return out}
-function showCamImgs(list,title){let body=document.getElementById("camBody");
-body.innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map(c=>"<p>"+esc(c[0])+"</p>"+(/\.mp4/i.test(c[1])?"<video class='camImg' src='"+c[1]+"' autoplay muted loop playsinline controls></video>":"<img class='camImg' data-src='"+c[1]+"' src='"+c[1]+"'>")).join("");
-clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll("img.camImg").forEach(im=>{im.src=im.dataset.src+(im.dataset.src.includes("?")?"&":"?")+"t="+Date.now()})},3000)}async function openCameras(){if(!chosenCity)chosenCity=nearestCity();
-}async function openCameras(){let city=nearestCity();
-                              document.getElementById("camPanel").style.display="block";
-let direct=DIRECT_CAMS[chosenCity[0]];
-if(direct){showCamImgs(direct,chosenCity[0]+" Live");return}
-let body=document.getElementById("camBody");
-body.innerHTML="📹 "+chosenCity[0]+" ka khula camera dhoond raha hun...";
-try{let r=await fetch("https://api.openeye.cam/v1/catalog?near="+chosenCity[2]+","+chosenCity[3]+"&radius_km=50&embeddable=1");
-let d=await r.json(),urls=findUrls(d).filter(u=>/\.(jpg|jpeg|png)(\?|$)/i.test(u));
-if(urls.length){showCamImgs(urls.slice(0,3).map((u,i)=>["Camera "+(i+1),u]),chosenCity[0]+" Live");return}
-throw new Error("none");
-}catch(e){body.innerHTML="<h3>"+chosenCity[0]+"</h3><p>Is sheher ka khula live camera abhi nahi mila, Huzoor.</p><p>📹 nishan walay sheher aazmayein: <b>London</b> aur <b>New York</b>, un ke cameras pakkay chalte hain.</p>"}}
-function closeCameras(){clearInterval(camTimer);document.getElementById("camPanel").style.display="none"}
-function initEarth(){let wrap=document.getElementById("earthWrap");if(!wrap)return;
+const CITIES=[["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,610],["Paris","France",48.85,2.35,540],["Los Angeles","America",34.05,-118.24,520],["Moscow","Russia",55.75,37.61,480],["Berlin","Germany",52.52,13.4,430],["Rome","Italy",41.9,12.49,390],["Madrid","Spain",40.41,-3.7,360],["Istanbul","Turkey",41,28.97,330],["Dubai","UAE",25.2,55.27,210],["Mumbai","India",19.07,72.87,180],["Delhi","India",28.61,77.2,160],["Karachi","Pakistan",24.86,67,45],["Lahore","Pakistan",31.55,74.34,38],["Islamabad","Pakistan",33.72,73.04,30]].sort((a,b)=>b[4]-a[4]);
+const DIRECT_CAMS={"London":[["Piccadilly Circus","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.mp4"],["A41 Swiss Cottage","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08959.mp4"],["Hendon Way","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.mp4"]],"New York":[["Camera 1","https://webcams.nyctmc.org/api/cameras/907af141-b289-47d3-9f41-edc7667cff7e/image"],["Camera 2","https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image"],["Queens Boulevard","https://webcams.nyctmc.org/api/cameras/e179ded3-4cdc-4110-ac9c-f12c20f9ccad/image"]]};
+function findUrls(o,out){out=out||[];if(!o)return out;if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}Object.values(o).forEach(v=>findUrls(v,out));return out}
+function showCamImgs(list,title){document.getElementById("camBody").innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map(c=>"<p>"+esc(c[0])+"</p>"+(/\.mp4/i.test(c[1])?"<video style='width:100%' src='"+c[1]+"' autoplay muted loop playsinline controls></video>":"<img class='camImg' style='width:100%' data-src='"+c[1]+"' src='"+c[1]+"'>")).join("");clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll("img.camImg").forEach(im=>{im.src=im.dataset.src+(im.dataset.src.includes("?")?"&":"?")+"t="+Date.now()})},2000)}
+async function openCameras(){if(!chosenCity)chosenCity=nearestCity();document.getElementById("camPanel").style.display="block";let direct=DIRECT_CAMS[chosenCity[0]];if(direct){showCamImgs(direct,chosenCity[0]+" Live");return}let body=document.getElementById("camBody");body.innerHTML="📹 "+chosenCity[0]+" ke live cameras dhoond raha hun...";for(let radius of[50,150,400]){try{let d=await(await fetch("https://api.openeye.cam/v1/catalog?near="+chosenCity[2]+","+chosenCity[3]+"&radius_km="+radius+"&embeddable=1")).json();let urls=[...new Set(findUrls(d).filter(u=>/\.(jpg|jpeg|png|webp|mp4)(\?|$)/i.test(u)&&!/openeye\.cam/i.test(u)))];if(!urls.length)urls=[...new Set(findUrls(d).filter(u=>/\.(jpg|jpeg|png|webp|mp4)(\?|$)/i.test(u)))];if(urls.length){showCamImgs(urls.slice(0,4).map((u,i)=>[chosenCity[0]+" Camera "+(i+1),u]),chosenCity[0]+" Live");return}}catch(e){}}body.innerHTML="<h3>"+chosenCity[0]+"</h3><p>Is sheher ka khula live camera abhi nahi mila, Huzoor.</p>"}
+function closeCameras(){clearInterval(camTimer);document.getElementById("camPanel").style.display="none"}function initEarth(){let wrap=document.getElementById("earthWrap");if(!wrap)return;
 let scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,wrap.clientWidth/wrap.clientHeight,.1,1000);
 camera.position.z=earthZoom=3.2;earthTarget=null;
 let renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(wrap.clientWidth,wrap.clientHeight);
