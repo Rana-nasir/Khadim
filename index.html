@@ -144,9 +144,7 @@ earthZoom=Math.max(1.15,Math.min(4,earthZoom+d));if(earthZoom<=1.35)enterCity()}
 function centerLatLon(){if(!earthObj)return[24.86,67];
 let lat=Math.max(-60,Math.min(60,earthObj.rotation.x*180/Math.PI));
 let lon=(((-earthObj.rotation.y*180/Math.PI)-90+540)%360)-180;return[lat,lon]}
-function nearestCity(){let ll=centerLatLon(),best=CITIES[0],bd=1e9;
-CITIES.forEach(c=>{let d=(c[2]-ll[0])*(c[2]-ll[0])+(c[3]-ll[1])*(c[3]-ll[1]);if(d<bd){bd=d;best=c}});return best}
-function enterCity(){if(!chosenCity)chosenCity=nearestCity();
+function nearestCity(){let ll=centerLatLon(),best=CITIES[0],bd=1e9;CITIES.forEach(c=>{let d=(c[2]-ll[0])*(c[2]-ll[0])+(c[3]-ll[1])*(c[3]-ll[1]);if(d<bd){best=c;bd=d}});return best}function enterCity(){if(!chosenCity)chosenCity=nearestCity();
 let md=document.getElementById("cityMap");md.style.display="block";
 document.getElementById("backEarth").style.display="block";document.getElementById("enterCity").style.display="none";
 document.getElementById("cityList").style.display="none";
