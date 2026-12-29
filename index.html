@@ -44,7 +44,7 @@ button{background:#00a884;color:#fff;cursor:pointer}
 #camPanel{position:absolute;inset:0;background:#000;display:none;z-index:1200;color:#fff;overflow:auto}
 #camPanel img{width:100%;display:block;margin-bottom:8px}
 </style></head><body>
-<header><span style="font-size:26px;background:#fff;border-radius:50%;padding:1px 5px">🧔</span><span>Khadim</span>
+<header><span style="font-size:26px;background:#fff;border-radius:50%;padding:1px 5px">AI</span><span>Khadim</span>
 <select id="langSel" onchange="setLang(this.value)"><option value="ur">اردو</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="pa">پنجابی</option><option value="sd">سنڌي</option><option value="ps">پښتو</option><option value="bal">بلوچی</option></select></header>
 <div id="login">
 <input id="name" placeholder="Your name / username"><select id="country"></select>
@@ -55,8 +55,8 @@ button{background:#00a884;color:#fff;cursor:pointer}
 <button onclick="join()">Join Khadim</button>
 <p style="padding:12px">Rules: Gali ya buri baat par pehle warning, phir 15 din pabandi.</p></div>
 <div id="app">
-<div class="tabs"><button onclick="showPublic()" data-t="public">Public</button><button onclick="showPeople()" data-t="people">People</button><button onclick="showVideos()">🎬 Video</button><button onclick="showEarth()">🌍 Earth</button><button onclick="location.href='khadim-ai.html'">😊 Face</button></div>
-<div class="tabs"><button onclick="showQuantum()">⚛ Quantum</button><button onclick="invite()">📩 Invite</button><button onclick="document.getElementById('photoFile').click()">📷 Photo</button><button id="ownerTab" onclick="showOwner()" style="display:none;color:#ffd700">👑 Owner</button><button onclick="logout()">Logout</button></div>
+<div class="tabs"><button onclick="showPublic()" data-t="public">Public</button><button onclick="showPeople()" data-t="people">People</button><button onclick="showVideos()">🎬 Video</button><button onclick="showEarth()">🌍 Earth</button><button onclick="location.href='khadim-ai.html'"> AI Quantum</button></div>
+<div class="tabs"><button onclick="showQuantum()">⚛ Quantum</button><button style="display:none" onclick="invite()">📩 Invite</button><button onclick="document.getElementById('photoFile').click()" style="display:none">📷 Photo</button><button id="ownerTab" onclick="showOwner()" style="display:none;color:#ffd700">👑 Owner</button><button onclick="logout()">Logout</button></div>
 <h3 id="title"></h3><div id="status"></div><div id="box"></div><div id="replyBar"></div><div id="emojiBar"></div>
 <div class="row" id="sendRow"><button onclick="toggleEmoji()">😊</button><button onclick="document.getElementById('imgFile').click()">🖼</button><button onclick="document.getElementById('vidFile').click()">🎬</button>
 <input id="text" placeholder="Message / mausam, waqt, horoscope" onkeydown="if(event.key=='Enter')send()" oninput="typing()">
@@ -179,7 +179,7 @@ if(earthTarget){earthObj.rotation.y+=(earthTarget.y-earthObj.rotation.y)*.09;ear
 else if(!userMoved)earthObj.rotation.y+=.0012;
 camera.position.z+=(earthZoom-camera.position.z)*.08;renderer.render(scene,camera)})()}
 function hideSend(){document.getElementById("status").textContent="";document.getElementById("sendRow").style.display="none";document.getElementById("emojiBar").style.display="none";lastHtml=""}
-async function showVideos(){mode="video";hideSend();document.getElementById("box").innerHTML="<div class='card'><h2>🎬 Videos</h2><button onclick=\"document.getElementById('vidFile').click()\">Video lagayein</button></div><div id='vlist'>Loading...</div>";
+async function showVideos(){mode="video";hideSend();document.getElementById("box").innerHTML="<div class='card'><h2>🎬 Shorts</h2><button onclick=\"document.getElementById('vidFile').click()\">Video lagayein</button></div><div id='vlist'>Loading...</div>";
 let d=await(await fetch(URL_+"public_messages?select=*&order=created_at.desc&limit=100",{headers:H})).json();if(!Array.isArray(d))return;
 let v=d.filter(m=>(m.message||"").startsWith("VID::"));
 document.getElementById("vlist").innerHTML=v.length?v.map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""):"<div class='card'>Abhi koi video nahi</div>"}
