@@ -32,17 +32,17 @@ button{background:#00a884;color:#fff;cursor:pointer}
 .big{font-size:42px;font-weight:bold}#clockCanvas{max-width:92vw;height:auto}
 #earthWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;height:68vh;touch-action:none}
 #earthWrap canvas{display:block;touch-action:none}
-#cityList{position:absolute;right:0;top:0;width:165px;height:100%;overflow-y:auto;background:rgba(0,20,40,.85);color:#fff;padding:8px;font-size:13px;z-index:1000}
-.city{padding:8px 5px;border-bottom:1px solid #245;cursor:pointer}.city b{color:#6cf}
+#cityList{position:absolute;right:0;top:0;width:132px;height:100%;overflow-y:auto;background:rgba(0,20,40,.85);color:#fff;padding:8px;font-size:12px;z-index:1000}
+.city{padding:8px 4px;border-bottom:1px solid #245;cursor:pointer}.city b{color:#6cf}
 #camBtn{position:absolute;left:10px;bottom:70px;display:none;background:#09c;z-index:1001}
-#earthTitle{position:absolute;left:10px;top:10px;color:#fff;text-shadow:0 0 8px #000;z-index:1001;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:14px}
+#earthTitle{position:absolute;left:10px;top:10px;right:142px;color:#fff;text-shadow:0 0 8px #000;z-index:1001;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:14px;font-size:14px}
 #cityMap{position:absolute;inset:0;display:none;z-index:500}
 #backEarth{position:absolute;right:10px;bottom:12px;display:none;z-index:1001;background:#1976d2}
 #zoomBtns{position:absolute;left:10px;bottom:12px;z-index:1001}
 #zoomBtns button{width:48px;height:48px;border-radius:50%;font-size:22px;padding:0;background:#1976d2}
 #enterCity{position:absolute;left:118px;bottom:12px;z-index:1001;background:#e65100}
 #camPanel{position:absolute;inset:0;background:#000;display:none;z-index:1200;color:#fff;overflow:auto}
-#camPanel img{width:100%;display:block}
+#camPanel img{width:100%;display:block;margin-bottom:8px}
 </style></head><body>
 <header><span style="font-size:26px;background:#fff;border-radius:50%;padding:1px 5px">🧔</span><span>Khadim</span>
 <select id="langSel" onchange="setLang(this.value)"><option value="ur">اردو</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="pa">پنجابی</option><option value="sd">سنڌي</option><option value="ps">پښتو</option><option value="bal">بلوچی</option></select></header>
@@ -98,7 +98,7 @@ if(/mausam|weather|موسم/.test(s)){khadimWeather();return true}
 if(/waqt|time|clock|ghari|وقت/.test(s)){showClock();return true}
 if(/zameen|earth|duniya|زمین/.test(s)){showEarth();return true}return false}
 function khadimWeather(){khadimSay("🌦 Mausam dekh raha hun...");
-navigator.geolocation.getCurrentPosition(async p=>{let d=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.coords.latitude+"&longitude="+p.coords.longitude+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto")).json();
+navigator.geolocation.getCurrentPosition(async p=>{let d=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.coords.latitude+"&longitude="+p.coords.longitude+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto")).json();
 khadimSay("🌦 <span class='big'>"+d.current.temperature_2m+"°C</span><br>Nami "+d.current.relative_humidity_2m+"% Hawa "+d.current.wind_speed_10m+" km/h")},()=>khadimSay("Location ki ijazat nahi mili"))}
 function calcHoroText(t){let m=t.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/)||t.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
 if(!m){waitingDob=true;khadimSay("Is tarah likhein: <b>1990-05-17</b>");return}
@@ -121,19 +121,30 @@ function hl(a,l,w,col){x.beginPath();x.moveTo(170,170);x.lineTo(170+Math.cos(a)*
 hl((h+m/60)*Math.PI/6-Math.PI/2,70,9,hand);hl((m+s/60)*Math.PI/30-Math.PI/2,105,6,hand);hl(s*Math.PI/30-Math.PI/2,125,2,"#e11d48");
 document.getElementById("clockDigital").textContent=n.toLocaleTimeString();
 document.getElementById("clockDate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
-/* Earth */
+/* Earth + Cameras (rasta 2: seedhay khulay cameras) */
 const CITIES=[["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,610],["Paris","France",48.85,2.35,540],["Los Angeles","America",34.05,-118.24,520],["Moscow","Russia",55.75,37.61,480],["Berlin","Germany",52.52,13.4,430],["Rome","Italy",41.9,12.49,390],["Madrid","Spain",40.41,-3.7,360],["Istanbul","Turkey",41,28.97,330],["Dubai","UAE",25.2,55.27,210],["Mumbai","India",19.07,72.87,180],["Delhi","India",28.61,77.2,160],["Karachi","Pakistan",24.86,67,45],["Lahore","Pakistan",31.55,74.34,38],["Islamabad","Pakistan",33.72,73.04,30]].sort((a,b)=>b[4]-a[4]);
+const DIRECT_CAMS={
+"London":[["Piccadilly Circus","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.jpg"],
+["A41 Swiss Cottage","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08959.jpg"],
+["Hendon Way","https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.jpg"]],
+"New York":[["New York Camera 1","https://webcams.nyctmc.org/api/cameras/907af141-b289-47d3-9f41-edc7667cff7e/image"],
+["New York Camera 2","https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image"],
+["Queens Boulevard","https://webcams.nyctmc.org/api/cameras/e179ded3-4cdc-4110-ac9c-f12c20f9ccad/image"]]
+};
 let earthObj=null,earthTarget=null,earthZoom=3.2,cityMapObj=null,chosenCity=null,camTimer=null,userMoved=false;
 function showEarth(){mode="earth";hideSend();chosenCity=null;userMoved=false;cityMapObj=null;
-document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Sheher chunein ya ghuma kar ➕ dabayein</div><div id='cityMap'></div>"+
+document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Sheher chunein</div><div id='cityMap'></div>"+
 "<div id='zoomBtns'><button onclick='zoomStep(-.45)'>➕</button><button onclick='zoomStep(.45)'>➖</button></div>"+
 "<button id='enterCity' onclick='enterCity()'>🏙 Sheher mein utrein</button>"+
 "<button id='backEarth' onclick='backToEarth()'>🌍 Wapas Zameen</button>"+
 "<button id='camBtn' onclick='openCameras()'>📹 Live Cameras</button>"+
 "<div id='camPanel'><button onclick='closeCameras()'>⬅ Band karein</button><div id='camBody' style='padding:10px'></div></div>"+
-"<div id='cityList'><b>Sab se zyada cameras</b>"+CITIES.map((c,i)=>"<div class='city' onclick='goCity("+i+")'>"+c[0]+", "+c[1]+"<br><b>"+c[4]+" cameras</b></div>").join("")+"</div></div>";
+"<div id='cityList'><b>Sab se zyada cameras</b>"+CITIES.map((c,i)=>"<div class='city' onclick='goCity("+i+")'>"+(DIRECT_CAMS[c[0]]?"📹 ":"")+c[0]+"<br><b>"+c[4]+" cameras</b></div>").join("")+"</div></div>";
 if(window.THREE)initEarth();else{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";s.onload=initEarth;document.head.appendChild(s)}}
-function goCity(i){chosenCity=CITIES[i];backToEarth();earthTarget={y:-(chosenCity[3]+90)*Math.PI/180,x:chosenCity[2]*Math.PI/180};earthZoom=1.9;
+function goCity(i){chosenCity=CITIES[i];backToEarth();
+let ty=-(chosenCity[3]+90)*Math.PI/180;
+if(earthObj){while(ty-earthObj.rotation.y>Math.PI)ty-=2*Math.PI;while(ty-earthObj.rotation.y<-Math.PI)ty+=2*Math.PI}
+earthTarget={y:ty,x:chosenCity[2]*Math.PI/180};earthZoom=1.9;userMoved=true;
 document.getElementById("earthTitle").textContent="🌍 "+chosenCity[0]+" — 🏙 dabayein";
 document.getElementById("camBtn").style.display="block"}
 function zoomStep(d){let md=document.getElementById("cityMap");
@@ -148,7 +159,7 @@ function enterCity(){if(!chosenCity)chosenCity=nearestCity();
 let md=document.getElementById("cityMap");md.style.display="block";
 document.getElementById("backEarth").style.display="block";document.getElementById("enterCity").style.display="none";
 document.getElementById("cityList").style.display="none";
-document.getElementById("earthTitle").textContent="🏙 "+chosenCity[0]+", "+chosenCity[1]+" — ➕ se galiyon tak";
+document.getElementById("earthTitle").textContent="🏙 "+chosenCity[0]+", "+chosenCity[1];
 if(!cityMapObj){cityMapObj=L.map("cityMap",{zoomControl:false});
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Esri"}).addTo(cityMapObj)}
 setTimeout(()=>{cityMapObj.invalidateSize();cityMapObj.setView([chosenCity[2],chosenCity[3]],13)},150);
@@ -161,17 +172,20 @@ function findUrls(o,out){out=out||[];if(!o)return out;
 if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}
 if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}
 Object.values(o).forEach(v=>findUrls(v,out));return out}
+function showCamImgs(list,title){let body=document.getElementById("camBody");
+body.innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map((c,i)=>"<p>"+esc(c[0])+"</p><img class='camImg' data-src='"+c[1]+"' src='"+c[1]+"'>").join("")+"<p>Har 3 second mein taza tasveer</p>";
+clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll(".camImg").forEach(im=>{let u=im.dataset.src;im.src=u+(u.includes("?")?"&":"?")+"t="+Date.now()})},3000)}
 async function openCameras(){if(!chosenCity)chosenCity=nearestCity();
-let panel=document.getElementById("camPanel"),body=document.getElementById("camBody");
-panel.style.display="block";body.innerHTML="📹 "+chosenCity[0]+" ke qareeb live camera dhoond raha hun...";
-try{let r=await fetch("https://api.openeye.cam/v1/catalog/nearest?near="+chosenCity[2]+","+chosenCity[3]);
-let d=await r.json(),urls=findUrls(d);
-let img=urls.find(u=>/\.(jpg|jpeg|png)(\?|$)/i.test(u))||urls.find(u=>/image|camera|webcam|snapshot|frame/i.test(u));
-let name=(d&&(d.name||d.title||(d.feed&&(d.feed.name||d.feed.title))))||"Live Camera";
-if(!img){body.innerHTML="Is sheher ke qareeb khula live camera nahi mila.<br>New York ya London aazmayein.";return}
-body.innerHTML="<h3>"+esc(name)+"</h3><img id='camImg' src='"+img+"'><p>Har 3 second mein taza tasveer</p>";
-clearInterval(camTimer);camTimer=setInterval(()=>{let im=document.getElementById("camImg");if(im)im.src=img+(img.includes("?")?"&":"?")+"t="+Date.now()},3000);
-}catch(e){body.innerHTML="Camera nahi aaya: "+esc(e.message)}}
+document.getElementById("camPanel").style.display="block";
+let direct=DIRECT_CAMS[chosenCity[0]];
+if(direct){showCamImgs(direct,chosenCity[0]+" Live");return}
+let body=document.getElementById("camBody");
+body.innerHTML="📹 "+chosenCity[0]+" ka khula camera dhoond raha hun...";
+try{let r=await fetch("https://api.openeye.cam/v1/catalog?near="+chosenCity[2]+","+chosenCity[3]+"&radius_km=50&embeddable=1");
+let d=await r.json(),urls=findUrls(d).filter(u=>/\.(jpg|jpeg|png)(\?|$)/i.test(u));
+if(urls.length){showCamImgs(urls.slice(0,3).map((u,i)=>["Camera "+(i+1),u]),chosenCity[0]+" Live");return}
+throw new Error("none");
+}catch(e){body.innerHTML="<h3>"+chosenCity[0]+"</h3><p>Is sheher ka khula live camera abhi nahi mila, Huzoor.</p><p>📹 nishan walay sheher aazmayein: <b>London</b> aur <b>New York</b>, un ke cameras pakkay chalte hain.</p>"}}
 function closeCameras(){clearInterval(camTimer);document.getElementById("camPanel").style.display="none"}
 function initEarth(){let wrap=document.getElementById("earthWrap");if(!wrap)return;
 let scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,wrap.clientWidth/wrap.clientHeight,.1,1000);
@@ -195,7 +209,7 @@ earthObj.rotation.y+=(e.clientX-px)*.005;
 earthObj.rotation.x=Math.max(-1,Math.min(1,earthObj.rotation.x+(e.clientY-py)*.005));px=e.clientX;py=e.clientY});
 wrap.addEventListener("wheel",e=>zoomStep(e.deltaY*.002));
 (function animate(){if(mode!=="earth")return;requestAnimationFrame(animate);
-if(earthTarget){earthObj.rotation.y+=(earthTarget.y-earthObj.rotation.y)*.05;earthObj.rotation.x+=(earthTarget.x-earthObj.rotation.x)*.05}
+if(earthTarget){earthObj.rotation.y+=(earthTarget.y-earthObj.rotation.y)*.09;earthObj.rotation.x+=(earthTarget.x-earthObj.rotation.x)*.09}
 else if(!userMoved)earthObj.rotation.y+=.0012;
 camera.position.z+=(earthZoom-camera.position.z)*.08;renderer.render(scene,camera)})()}
 function hideSend(){document.getElementById("status").textContent="";document.getElementById("sendRow").style.display="none";document.getElementById("emojiBar").style.display="none";lastHtml=""}
