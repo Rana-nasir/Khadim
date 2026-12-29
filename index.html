@@ -30,18 +30,18 @@ button{background:#00a884;color:#fff;cursor:pointer}
 .rec{background:#dc2626!important}
 .card{background:#fff;border-radius:12px;padding:18px;margin:10px auto;max-width:420px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .big{font-size:42px;font-weight:bold}#clockCanvas{max-width:92vw;height:auto}
-#earthWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;height:72vh;touch-action:none}
+#earthWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;height:68vh;touch-action:none}
 #earthWrap canvas{display:block;touch-action:none}
-#cityList{position:absolute;right:0;top:0;width:165px;height:100%;overflow-y:auto;background:rgba(0,20,40,.85);color:#fff;padding:8px;font-size:13px;z-index:600}
+#cityList{position:absolute;right:0;top:0;width:165px;height:100%;overflow-y:auto;background:rgba(0,20,40,.85);color:#fff;padding:8px;font-size:13px;z-index:1000}
 .city{padding:8px 5px;border-bottom:1px solid #245;cursor:pointer}.city b{color:#6cf}
-#camBtn{position:absolute;left:10px;bottom:64px;display:none;background:#09c;z-index:603}
-#earthTitle{position:absolute;left:10px;top:10px;color:#fff;text-shadow:0 0 8px #000;z-index:601}
+#camBtn{position:absolute;left:10px;bottom:70px;display:none;background:#09c;z-index:1001}
+#earthTitle{position:absolute;left:10px;top:10px;color:#fff;text-shadow:0 0 8px #000;z-index:1001;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:14px}
 #cityMap{position:absolute;inset:0;display:none;z-index:500}
-#backEarth{position:absolute;left:10px;bottom:12px;display:none;z-index:603;background:#1976d2}
-#zoomBtns{position:absolute;left:10px;bottom:12px;z-index:603}
+#backEarth{position:absolute;right:10px;bottom:12px;display:none;z-index:1001;background:#1976d2}
+#zoomBtns{position:absolute;left:10px;bottom:12px;z-index:1001}
 #zoomBtns button{width:48px;height:48px;border-radius:50%;font-size:22px;padding:0;background:#1976d2}
-#enterCity{position:absolute;left:118px;bottom:12px;z-index:603;background:#e65100}
-#camPanel{position:absolute;inset:0;background:#000;display:none;z-index:700;color:#fff;overflow:auto}
+#enterCity{position:absolute;left:118px;bottom:12px;z-index:1001;background:#e65100}
+#camPanel{position:absolute;inset:0;background:#000;display:none;z-index:1200;color:#fff;overflow:auto}
 #camPanel img{width:100%;display:block}
 </style></head><body>
 <header><span style="font-size:26px;background:#fff;border-radius:50%;padding:1px 5px">🧔</span><span>Khadim</span>
@@ -99,13 +99,13 @@ if(/waqt|time|clock|ghari|وقت/.test(s)){showClock();return true}
 if(/zameen|earth|duniya|زمین/.test(s)){showEarth();return true}return false}
 function khadimWeather(){khadimSay("🌦 Mausam dekh raha hun...");
 navigator.geolocation.getCurrentPosition(async p=>{let d=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.coords.latitude+"&longitude="+p.coords.longitude+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto")).json();
-khadimSay("🌦 <span class='big'>"+d.current.temperature_2m+"°C</span><br>Nami "+d.current.relative_humidity_2m+"% Hawa "+d.current.wind_speed_10m+" km/h<br>Zyada "+d.daily.temperature_2m_max[0]+"°C Kam "+d.daily.temperature_2m_min[0]+"°C")},()=>khadimSay("Location ki ijazat nahi mili"))}
+khadimSay("🌦 <span class='big'>"+d.current.temperature_2m+"°C</span><br>Nami "+d.current.relative_humidity_2m+"% Hawa "+d.current.wind_speed_10m+" km/h")},()=>khadimSay("Location ki ijazat nahi mili"))}
 function calcHoroText(t){let m=t.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/)||t.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
 if(!m){waitingDob=true;khadimSay("Is tarah likhein: <b>1990-05-17</b>");return}
 let day,mon;if(m[1].length===4){mon=+m[2];day=+m[3]}else{day=+m[1];mon=+m[2]}
 let signs=[[19,"Capricorn ♑"],[18,"Aquarius ♒"],[20,"Pisces ♓"],[19,"Aries ♈"],[20,"Taurus ♉"],[20,"Gemini ♊"],[22,"Cancer ♋"],[22,"Leo ♌"],[22,"Virgo ♍"],[22,"Libra ♎"],[21,"Scorpio ♏"],[21,"Sagittarius ♐"],[31,"Capricorn ♑"]];
 let luck=["Aaj kaam mein behtari hai.","Purane dost se achi khabar milegi.","Sabr karein, shaam ko raasta khulega.","Sehat ka khayal rakhein.","Naya kaam shuru karne ka acha din hai.","Ghar walon ke saath waqt guzarein."];
-khadimSay("🔮 Burj: <b>"+(day<=signs[mon-1][0]?signs[mon-1][1]:signs[mon][1])+"</b><br>"+luck[(day+mon+new Date().getDate())%6]+"<br>Qismat number: "+((day*mon)%9+1))}
+khadimSay("🔮 Burj: <b>"+(day<=signs[mon-1][0]?signs[mon-1][1]:signs[mon][1])+"</b><br>"+luck[(day+mon+new Date().getDate())%6])}
 function showClock(){mode="clock";hideSend();document.getElementById("box").innerHTML="<div class='card' style='background:#111;color:#f5d67b'><h2 id='clockName'></h2><canvas id='clockCanvas' width='340' height='340'></canvas><div id='clockDigital' class='big'></div><div id='clockDate'></div><br><button onclick=\"setClock('kaaba')\">🕋 Kaaba</button><button onclick=\"setClock('royal')\">👑 Royal</button><button onclick=\"setClock('arabic')\">١٢٣</button><button onclick=\"setClock('neon')\">💠 Neon</button><button onclick=\"setClock('minimal')\">⚪</button><br><button onclick='showPublic()'>⬅ Wapas</button></div>";drawClock();clearInterval(clockTimer);clockTimer=setInterval(drawClock,1000)}
 function setClock(s){localStorage.setItem("kclock",s);drawClock()}
 function drawClock(){let c=document.getElementById("clockCanvas");if(!c){clearInterval(clockTimer);return}
@@ -113,7 +113,7 @@ let st=localStorage.getItem("kclock")||"kaaba";document.getElementById("clockNam
 let x=c.getContext("2d"),n=new Date(),s=n.getSeconds(),m=n.getMinutes(),h=n.getHours()%12;x.clearRect(0,0,340,340);
 let face=st==="minimal"?"#fff":st==="neon"?"#001018":st==="arabic"?"#063":"#0a0a0a",rim=st==="minimal"?"#333":"#d4af37",hand=st==="minimal"?"#111":st==="neon"?"#0ff":"#f5d67b";
 x.beginPath();x.arc(170,170,160,0,7);x.fillStyle=rim;x.fill();x.beginPath();x.arc(170,170,148,0,7);x.fillStyle=face;x.fill();
-if(st==="kaaba"){x.fillStyle="#000";x.strokeStyle=rim;x.strokeRect(125,95,90,80);x.fillRect(125,95,90,80);x.fillStyle=rim;x.fillRect(125,112,90,14);x.fillRect(158,140,24,35)}
+if(st==="kaaba"){x.fillStyle="#000";x.strokeStyle=rim;x.fillRect(125,95,90,80);x.strokeRect(125,95,90,80);x.fillStyle=rim;x.fillRect(125,112,90,14);x.fillRect(158,140,24,35)}
 let nums=st==="arabic"?["١٢","١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١"]:["12","1","2","3","4","5","6","7","8","9","10","11"];
 x.fillStyle=hand;x.font="bold 24px serif";x.textAlign="center";x.textBaseline="middle";
 for(let i=0;i<12;i++){let a=i*Math.PI/6-Math.PI/2;x.fillText(nums[i],170+Math.cos(a)*118,170+Math.sin(a)*118)}
@@ -123,31 +123,35 @@ document.getElementById("clockDigital").textContent=n.toLocaleTimeString();
 document.getElementById("clockDate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 /* Earth */
 const CITIES=[["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,610],["Paris","France",48.85,2.35,540],["Los Angeles","America",34.05,-118.24,520],["Moscow","Russia",55.75,37.61,480],["Berlin","Germany",52.52,13.4,430],["Rome","Italy",41.9,12.49,390],["Madrid","Spain",40.41,-3.7,360],["Istanbul","Turkey",41,28.97,330],["Dubai","UAE",25.2,55.27,210],["Mumbai","India",19.07,72.87,180],["Delhi","India",28.61,77.2,160],["Karachi","Pakistan",24.86,67,45],["Lahore","Pakistan",31.55,74.34,38],["Islamabad","Pakistan",33.72,73.04,30]].sort((a,b)=>b[4]-a[4]);
-let earthObj=null,earthTarget=null,earthZoom=3.2,cityMapObj=null,chosenCity=null,camTimer=null;
-function showEarth(){mode="earth";hideSend();
-document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Ghumayein, ➕ dabayein ya sheher chunein</div><div id='cityMap'></div>"+
+let earthObj=null,earthTarget=null,earthZoom=3.2,cityMapObj=null,chosenCity=null,camTimer=null,userMoved=false;
+function showEarth(){mode="earth";hideSend();chosenCity=null;userMoved=false;cityMapObj=null;
+document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Sheher chunein ya ghuma kar ➕ dabayein</div><div id='cityMap'></div>"+
 "<div id='zoomBtns'><button onclick='zoomStep(-.45)'>➕</button><button onclick='zoomStep(.45)'>➖</button></div>"+
 "<button id='enterCity' onclick='enterCity()'>🏙 Sheher mein utrein</button>"+
 "<button id='backEarth' onclick='backToEarth()'>🌍 Wapas Zameen</button>"+
 "<button id='camBtn' onclick='openCameras()'>📹 Live Cameras</button>"+
-"<div id='camPanel'><button onclick='closeCameras()'>⬅ Band karein</button><div id='camBody' style='padding:10px'>Camera dhoond raha hun...</div></div>"+
+"<div id='camPanel'><button onclick='closeCameras()'>⬅ Band karein</button><div id='camBody' style='padding:10px'></div></div>"+
 "<div id='cityList'><b>Sab se zyada cameras</b>"+CITIES.map((c,i)=>"<div class='city' onclick='goCity("+i+")'>"+c[0]+", "+c[1]+"<br><b>"+c[4]+" cameras</b></div>").join("")+"</div></div>";
 if(window.THREE)initEarth();else{let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";s.onload=initEarth;document.head.appendChild(s)}}
 function goCity(i){chosenCity=CITIES[i];backToEarth();earthTarget={y:-(chosenCity[3]+90)*Math.PI/180,x:chosenCity[2]*Math.PI/180};earthZoom=1.9;
-document.getElementById("earthTitle").textContent="🌍 "+chosenCity[0]+" — ➕ ya 🏙 dabayein";
+document.getElementById("earthTitle").textContent="🌍 "+chosenCity[0]+" — 🏙 dabayein";
 document.getElementById("camBtn").style.display="block"}
-function zoomStep(d){if(document.getElementById("cityMap").style.display==="block"){cityMapObj.zoomIn(d<0?1:-1);return}
-earthZoom=Math.max(1.15,Math.min(4,earthZoom+d));if(earthZoom<=1.3)enterCity()}
-function centerLatLon(){if(!earthObj)return[24.86,67];let lat=Math.max(-80,Math.min(80,earthObj.rotation.x*180/Math.PI));
+function zoomStep(d){let md=document.getElementById("cityMap");
+if(md&&md.style.display==="block"){if(d<0)cityMapObj.zoomIn();else cityMapObj.zoomOut();return}
+earthZoom=Math.max(1.15,Math.min(4,earthZoom+d));if(earthZoom<=1.35)enterCity()}
+function centerLatLon(){if(!earthObj)return[24.86,67];
+let lat=Math.max(-60,Math.min(60,earthObj.rotation.x*180/Math.PI));
 let lon=(((-earthObj.rotation.y*180/Math.PI)-90+540)%360)-180;return[lat,lon]}
-function enterCity(){let ll=chosenCity?[chosenCity[2],chosenCity[3]]:centerLatLon();
+function nearestCity(){let ll=centerLatLon(),best=CITIES[0],bd=1e9;
+CITIES.forEach(c=>{let d=(c[2]-ll[0])*(c[2]-ll[0])+(c[3]-ll[1])*(c[3]-ll[1]);if(d<bd){bd=d;best=c}});return best}
+function enterCity(){if(!chosenCity)chosenCity=nearestCity();
 let md=document.getElementById("cityMap");md.style.display="block";
 document.getElementById("backEarth").style.display="block";document.getElementById("enterCity").style.display="none";
 document.getElementById("cityList").style.display="none";
-document.getElementById("earthTitle").textContent="🏙 "+(chosenCity?chosenCity[0]:"Sheher")+" — ➕ se galiyon tak";
-if(!cityMapObj){cityMapObj=L.map("cityMap");L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Esri"}).addTo(cityMapObj);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",{maxZoom:18}).addTo(cityMapObj)}
-cityMapObj.setView(ll,12);setTimeout(()=>cityMapObj.invalidateSize(),250);
+document.getElementById("earthTitle").textContent="🏙 "+chosenCity[0]+", "+chosenCity[1]+" — ➕ se galiyon tak";
+if(!cityMapObj){cityMapObj=L.map("cityMap",{zoomControl:false});
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Esri"}).addTo(cityMapObj)}
+setTimeout(()=>{cityMapObj.invalidateSize();cityMapObj.setView([chosenCity[2],chosenCity[3]],13)},150);
 document.getElementById("camBtn").style.display="block"}
 function backToEarth(){let m=document.getElementById("cityMap");if(m)m.style.display="none";
 let b=document.getElementById("backEarth");if(b)b.style.display="none";
@@ -157,17 +161,17 @@ function findUrls(o,out){out=out||[];if(!o)return out;
 if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}
 if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}
 Object.values(o).forEach(v=>findUrls(v,out));return out}
-async function openCameras(){let ll=chosenCity?[chosenCity[2],chosenCity[3]]:centerLatLon();
+async function openCameras(){if(!chosenCity)chosenCity=nearestCity();
 let panel=document.getElementById("camPanel"),body=document.getElementById("camBody");
-panel.style.display="block";body.innerHTML="📹 Qareeb tareen live camera dhoond raha hun...";
-try{let r=await fetch("https://api.openeye.cam/v1/catalog/nearest?near="+ll[0]+","+ll[1]);
-let d=await r.json();let urls=findUrls(d);
+panel.style.display="block";body.innerHTML="📹 "+chosenCity[0]+" ke qareeb live camera dhoond raha hun...";
+try{let r=await fetch("https://api.openeye.cam/v1/catalog/nearest?near="+chosenCity[2]+","+chosenCity[3]);
+let d=await r.json(),urls=findUrls(d);
 let img=urls.find(u=>/\.(jpg|jpeg|png)(\?|$)/i.test(u))||urls.find(u=>/image|camera|webcam|snapshot|frame/i.test(u));
-let name=(d&&(d.name||d.title||(d.feed&&(d.feed.name||d.feed.title))||(d.camera&&d.camera.name)))||"Live Camera";
-if(!img){body.innerHTML="Is sheher ke qareeb koi khula live camera nahi mila.<br><br>New York ya London chun kar aazmayein, wahan cameras zyada hain.";return}
-body.innerHTML="<h3>"+esc(name)+"</h3><img id='camImg' src='"+img+"'><p>Har 3 second mein taza tasveer aati hai</p>";
+let name=(d&&(d.name||d.title||(d.feed&&(d.feed.name||d.feed.title))))||"Live Camera";
+if(!img){body.innerHTML="Is sheher ke qareeb khula live camera nahi mila.<br>New York ya London aazmayein.";return}
+body.innerHTML="<h3>"+esc(name)+"</h3><img id='camImg' src='"+img+"'><p>Har 3 second mein taza tasveer</p>";
 clearInterval(camTimer);camTimer=setInterval(()=>{let im=document.getElementById("camImg");if(im)im.src=img+(img.includes("?")?"&":"?")+"t="+Date.now()},3000);
-}catch(e){body.innerHTML="Camera nahi aaya: "+esc(e.message)+"<br>Internet check karke phir dabayein"}}
+}catch(e){body.innerHTML="Camera nahi aaya: "+esc(e.message)}}
 function closeCameras(){clearInterval(camTimer);document.getElementById("camPanel").style.display="none"}
 function initEarth(){let wrap=document.getElementById("earthWrap");if(!wrap)return;
 let scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,wrap.clientWidth/wrap.clientHeight,.1,1000);
@@ -179,18 +183,20 @@ scene.add(earthObj);
 CITIES.forEach(c=>{let phi=(90-c[2])*Math.PI/180,th=(c[3]+180)*Math.PI/180;
 let m=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),new THREE.MeshBasicMaterial({color:0xffcc00}));
 m.position.set(-1.01*Math.sin(phi)*Math.cos(th),1.01*Math.cos(phi),1.01*Math.sin(phi)*Math.sin(th));earthObj.add(m)});
-let drag=false,px=0,py=0,pinch=0,pointers={};
-renderer.domElement.addEventListener("pointerdown",e=>{pointers[e.pointerId]=[e.clientX,e.clientY];drag=true;px=e.clientX;py=e.clientY;earthTarget=null});
-addEventListener("pointerup",e=>{delete pointers[e.pointerId];drag=false;pinch=0});
-addEventListener("pointermove",e=>{if(mode!=="earth"||!pointers[e.pointerId])return;pointers[e.pointerId]=[e.clientX,e.clientY];
-let pts=Object.values(pointers);
-if(pts.length===2){let d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);if(pinch)zoomStep((pinch-d)*.008);pinch=d;return}
-if(!drag)return;earthObj.rotation.y+=(e.clientX-px)*.005;
-earthObj.rotation.x=Math.max(-1.2,Math.min(1.2,earthObj.rotation.x+(e.clientY-py)*.005));px=e.clientX;py=e.clientY});
+let px=0,py=0,pinch=0,pointers={};
+renderer.domElement.addEventListener("pointerdown",e=>{pointers[e.pointerId]=[e.clientX,e.clientY];px=e.clientX;py=e.clientY;earthTarget=null;userMoved=true;chosenCity=null});
+addEventListener("pointerup",e=>{delete pointers[e.pointerId];pinch=0});
+addEventListener("pointercancel",e=>{delete pointers[e.pointerId];pinch=0});
+addEventListener("pointermove",e=>{if(mode!=="earth"||!pointers[e.pointerId])return;
+pointers[e.pointerId]=[e.clientX,e.clientY];let pts=Object.values(pointers);
+if(pts.length===2){let d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);
+if(pinch)zoomStep((pinch-d)*.008);pinch=d;px=e.clientX;py=e.clientY;return}
+earthObj.rotation.y+=(e.clientX-px)*.005;
+earthObj.rotation.x=Math.max(-1,Math.min(1,earthObj.rotation.x+(e.clientY-py)*.005));px=e.clientX;py=e.clientY});
 wrap.addEventListener("wheel",e=>zoomStep(e.deltaY*.002));
 (function animate(){if(mode!=="earth")return;requestAnimationFrame(animate);
 if(earthTarget){earthObj.rotation.y+=(earthTarget.y-earthObj.rotation.y)*.05;earthObj.rotation.x+=(earthTarget.x-earthObj.rotation.x)*.05}
-else if(!drag&&document.getElementById("cityMap").style.display!=="block")earthObj.rotation.y+=.0012;
+else if(!userMoved)earthObj.rotation.y+=.0012;
 camera.position.z+=(earthZoom-camera.position.z)*.08;renderer.render(scene,camera)})()}
 function hideSend(){document.getElementById("status").textContent="";document.getElementById("sendRow").style.display="none";document.getElementById("emojiBar").style.display="none";lastHtml=""}
 async function showVideos(){mode="video";hideSend();document.getElementById("box").innerHTML="<div class='card'><h2>🎬 Videos</h2><button onclick=\"document.getElementById('vidFile').click()\">Video lagayein</button></div><div id='vlist'>Loading...</div>";
@@ -255,7 +261,7 @@ if(!isMedia(text))h+="<button onclick=\"setReply('"+encodeURIComponent(name+": "
 if((mine||isOwner)&&m.id&&!isMedia(text))h+="<button onclick=\"editMsg('"+table+"','"+m.id+"','"+encodeURIComponent(text)+"')\">Edit</button>";
 if((mine||isOwner)&&m.id)h+="<button onclick=\"delMsg('"+table+"','"+m.id+"')\">Delete</button>";return h+"</div>"}
 async function editMsg(table,id,enc){let t=prompt("Naya message",decodeURIComponent(enc));if(!t)return;let b={};b[table==="private_messages"?"encrypted_message":"message"]=t;
-let r=await fetch(URL_+table+"?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify(b)});if(!r.ok)alert(await r.text());lastHtml="";refresh()}
+await fetch(URL_+table+"?id=eq."+id,{method:"PATCH",headers:H,body:JSON.stringify(b)});lastHtml="";refresh()}
 async function showPublic(){mode="public";otherPhone="";document.getElementById("sendRow").style.display="flex";
 let d=await(await fetch(URL_+"public_messages?select=*&order=created_at.asc",{headers:H})).json();if(!Array.isArray(d))return;
 draw(d.filter(m=>!blocked.includes(m.phone)).map(m=>msgHtml(m,m.username,m.message,m.phone===mePhone,"public_messages")).join(""))}
