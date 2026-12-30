@@ -46,8 +46,6 @@ canvas{display:block;position:fixed;inset:0}.hidden{display:none!important}
 import * as THREE from 'three';
 const PI=Math.PI,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-
-/* procedural textures so surfaces are not flat colour */
 function makeTex(base,specks,n=2600,streaks=0){
 const cv=document.createElement('canvas');cv.width=cv.height=256;
 const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
@@ -59,15 +57,13 @@ for(let i=0;i<streaks;i++){x.strokeStyle=specks[Math.random()*specks.length|0];
 x.lineWidth=rand(.6,1.6);x.beginPath();
 const sx=rand(0,256),sy=rand(0,256);x.moveTo(sx,sy);
 x.lineTo(sx+rand(-8,8),sy+rand(14,44));x.stroke();}
-x.globalAlpha=1;
-const tx=new THREE.CanvasTexture(cv);
-tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,2);
-return tx;}
+x.globalAlpha=1;const tx=new THREE.CanvasTexture(cv);
+tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,2);return tx;}
 const TEX={
 path:new THREE.MeshLambertMaterial({map:makeTex('#6a6258',['#574f45','#7d7466','#4a433a','#8a8072'],3200)}),
-cavePath:new THREE.MeshLambertMaterial({map:makeTex('#333038',['#242228','#45414c','#1c1a20','#55505e'],3200)}),
+cavePath:new THREE.MeshLambertMaterial({map:makeTex('#3d3a42',['#2c2a32','#504c58','#201e26','#605a6a'],3200)}),
 rock:new THREE.MeshLambertMaterial({map:makeTex('#5c564e',['#453f38','#736a5e','#332e28'],3000)}),
-caveRock:new THREE.MeshLambertMaterial({map:makeTex('#2b2830',['#1c1a20','#3d3944','#141218','#4c4754'],3400)}),
+caveRock:new THREE.MeshLambertMaterial({map:makeTex('#37333e',['#27242e','#4c4754','#1a1820','#5e586a'],3400)}),
 furGrey:new THREE.MeshLambertMaterial({map:makeTex('#c4c8d4',['#a8adb9','#d8dce6','#9298a6'],1800,900)}),
 furLion:new THREE.MeshLambertMaterial({map:makeTex('#a8642a',['#8a4f1e','#c07c38','#75451a'],1800,900)}),
 mane:new THREE.MeshLambertMaterial({map:makeTex('#2e180a',['#1c0e05','#452610','#120802'],1200,1400)}),
@@ -118,6 +114,9 @@ sun.shadow.camera.left=-22;sun.shadow.camera.right=22;
 sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;
 sun.shadow.camera.near=1;sun.shadow.camera.far=120;sun.shadow.bias=-0.0005;
 scene.add(sun);scene.add(sun.target);
+/* torch light that travels with the rabbit, lights the cave walls */
+const caveLight=new THREE.PointLight(0xff8c42,0,26,1.6);scene.add(caveLight);
+const crystalLight=new THREE.PointLight(0x35b6ff,0,22,1.6);scene.add(crystalLight);
 const sunBall=new THREE.Mesh(new THREE.CircleGeometry(11,32),
 new THREE.MeshBasicMaterial({color:0xffdf6a,fog:false,transparent:true}));
 sunBall.position.set(0,40,-230);scene.add(sunBall);
@@ -130,7 +129,6 @@ new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:0
 st.scale.setScalar(rand(.12,.32));st.position.set(rand(-160,160),rand(30,110),-225);
 scene.add(st);stars.push(st);}
 
-/* zones: jungle, then cave inside the black mountain, repeat */
 const ZONE_LEN=720,CAVE_START=430,CAVE_END=640;
 const zoneAt=w=>{const m=((w%ZONE_LEN)+ZONE_LEN)%ZONE_LEN;
 return m>=CAVE_START&&m<CAVE_END?'cave':'jungle';};
@@ -160,13 +158,13 @@ let a=KEYS[0],b=KEYS[1];
 for(let i=0;i<KEYS.length-1;i++)if(dayT>=KEYS[i].t&&dayT<=KEYS[i+1].t){a=KEYS[i];b=KEYS[i+1];break;}
 const k=(dayT-a.t)/Math.max(.0001,b.t-a.t);
 const mix=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),k);
-const caveCol=new THREE.Color(0x0a0910);
+const caveCol=new THREE.Color(0x0d0b14);
 scene.background.copy(mix(a.sky,b.sky)).lerp(caveCol,caveAmt);
 scene.fog.color.copy(mix(a.fog,b.fog)).lerp(caveCol,caveAmt);
-scene.fog.near=lerp(45,14,caveAmt);scene.fog.far=lerp(180,78,caveAmt);
+scene.fog.near=lerp(45,16,caveAmt);scene.fog.far=lerp(180,85,caveAmt);
 sun.color.copy(mix(a.sun,b.sun));
-sun.intensity=lerp(a.sunI,b.sunI,k)*(1-caveAmt*.88);
-hemi.intensity=lerp(a.hemiI,b.hemiI,k)*(1-caveAmt*.62)+caveAmt*.14;
+sun.intensity=lerp(a.sunI,b.sunI,k)*(1-caveAmt*.9);
+hemi.intensity=lerp(a.hemiI,b.hemiI,k)*(1-caveAmt*.55)+caveAmt*.22;
 hemi.color.copy(mix(a.amb,b.amb));hemi.groundColor.copy(mix(a.gnd,b.gnd));
 const sx=lerp(a.sunX,b.sunX,k),sy=lerp(a.sunY,b.sunY,k);
 sunBall.position.set(camera.position.x*.6+sx,sy,-230);
@@ -179,7 +177,11 @@ for(const st of stars)st.material.opacity=starO*.9;
 torchGlow=.25+lerp(a.star,b.star,k)*.75+caveAmt*.6;
 clockEl.textContent=caveAmt>.5?'⛰️':(k<.5?a.icon:b.icon);
 sun.position.set(camera.position.x+sx*.55,Math.max(14,sy*.75),10);
-sun.target.position.set(camera.position.x,0,-14);}
+sun.target.position.set(camera.position.x,0,-14);
+caveLight.intensity=caveAmt*(26+Math.sin(t*11)*4);
+caveLight.position.set(rabbit.position.x,2.6,1.5);
+crystalLight.intensity=caveAmt*14;
+crystalLight.position.set(curve(traveled+16),2.2,-16);}
 
 const curve=w=>10*Math.sin(w*.018)+5*Math.sin(w*.043+2);
 const curveD=w=>10*.018*Math.cos(w*.018)+5*.043*Math.cos(w*.043+2);
@@ -206,7 +208,6 @@ ball(headG,.045,0xb04a5e,0,-.03,-.33);
 box(headG,.02,.07,.02,0xffffff,-.035,-.17,-.3);
 box(headG,.02,.07,.02,0xffffff,.035,-.17,-.3);
 ball(headG,.05,0x1a0d12,-.14,.07,-.19);ball(headG,.05,0x1a0d12,.14,.07,-.19);
-ball(headG,.018,0xffffff,-.155,.095,-.225);ball(headG,.018,0xffffff,.125,.095,-.225);
 for(const s of[-1,1])for(let i=0;i<3;i++){
 const w=box(headG,.34,.008,.008,0xffffff,s*.3,-.05-i*.035,-.28);
 w.rotation.z=s*(.12-i*.14);w.rotation.y=s*-.35;}
@@ -219,8 +220,8 @@ eg.rotation.z=s*.14;ears.push(eg);}
 const feet=[],paws=[];
 for(const s of[-1,1]){
 const thigh=ball(g,1,fur,s*.27,.42,.22);thigh.scale.set(.17,.3,.3);
-const f=box(g,.15,.1,.42,fur,s*.24,.07,.02);feet.push(f);
-const paw=ball(g,.085,fur,s*.17,.3,-.48);paws.push(paw);
+feet.push(box(g,.15,.1,.42,fur,s*.24,.07,.02));
+paws.push(ball(g,.085,fur,s*.17,.3,-.48));
 cyl(g,.06,.3,fur,s*.18,.42,-.4).rotation.x=.5;}
 ball(g,.12,0xffffff,0,.62,.55);
 const bubble=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:0x4db8ff,transparent:true,opacity:.28}));
@@ -233,26 +234,23 @@ for(const s of[-1,1]){
 const sh=ball(g,1,fur,s*.36,.82,-.42);sh.scale.set(.22,.34,.3);
 const th=ball(g,1,fur,s*.38,.78,.48);th.scale.set(.2,.36,.32);}
 const headG=new THREE.Group();headG.position.set(0,1.22,-.78);g.add(headG);
-const mane=ball(headG,1,TEX.mane,0,0,.16);mane.scale.set(.58,.6,.42);
+const mane=ball(headG,1,TEX.mane,0,0,.16);mane.scale.set(.56,.58,.42);
 for(let i=0;i<16;i++){const ang=i/16*PI*2;
-const sp=cone(headG,.11,.42,TEX.mane,Math.cos(ang)*.52,Math.sin(ang)*.54,.14);
+const sp=cone(headG,.1,.34,TEX.mane,Math.cos(ang)*.5,Math.sin(ang)*.52,.14);
 sp.rotation.z=ang-PI/2;}
 const head=ball(headG,1,fur,0,.02,-.14);head.scale.set(.3,.28,.28);
 const muzzle=ball(headG,1,0xc98a52,0,-.1,-.36);muzzle.scale.set(.2,.15,.18);
-const jaw=box(headG,.26,.09,.3,0x9c662e,0,-.26,-.32);
+box(headG,.26,.09,.3,0x9c662e,0,-.26,-.32);
 ball(headG,.075,0x2a140c,0,0,-.52);
 ball(headG,.05,0xffc21a,-.13,.12,-.36);ball(headG,.05,0xffc21a,.13,.12,-.36);
-ball(headG,.02,0x000000,-.13,.12,-.405);ball(headG,.02,0x000000,.13,.12,-.405);
 for(const s of[-1,1]){
 cone(headG,.045,.2,0xffffff,s*.11,-.2,-.44).rotation.x=PI;
-cone(headG,.035,.13,0xffffff,s*.05,-.2,-.46).rotation.x=PI;
 ball(headG,.09,TEX.mane,s*.3,.34,.05);}
 const legs=[];
 for(const sx of[-1,1])for(const sz of[-1,1]){
 const hip=new THREE.Group();hip.position.set(sx*.32,.66,sz*.45+.05);g.add(hip);
 cyl(hip,.11,.62,fur,0,-.31,0);
 box(hip,.2,.13,.28,0x8a5424,0,-.6,-.04);
-for(let cI=-1;cI<=1;cI++)cone(hip,.025,.1,0xe8e0cc,cI*.06,-.64,-.2).rotation.x=-PI/2;
 legs.push(hip);}
 const tailG=new THREE.Group();tailG.position.set(0,1.05,.82);g.add(tailG);
 cyl(tailG,.045,.95,fur,0,.3,.28).rotation.x=.65;
@@ -267,32 +265,34 @@ const tiles=[],obs=[],carrotsArr=[],props=[],birds=[],clouds=[],mounts=[],popped
 
 function crystal(p,x,y,z,s){
 const col=[0x35d6ff,0xb46aff,0x35ffb0][Math.random()*3|0];
-const c=new THREE.Mesh(G.octa,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.92}));
-c.scale.set(.16*s,.55*s,.16*s);c.position.set(x,y,z);
-c.rotation.set(rand(-.4,.4),rand(0,3),rand(-.4,.4));p.add(c);
-const halo=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14}));
-halo.scale.setScalar(.55*s);halo.position.copy(c.position);p.add(halo);
+const c=new THREE.Mesh(G.octa,new THREE.MeshBasicMaterial({color:col}));
+c.scale.set(.15*s,.5*s,.15*s);c.position.set(x,y,z);
+c.rotation.set(rand(-.35,.35),rand(0,3),rand(-.35,.35));p.add(c);
 return c;}
 function makeTile(w){const g=new THREE.Group(),cave=zoneAt(w+TILE/2)==='cave';
 box(g,PATHW,.5,TILE,cave?TEX.cavePath:TEX.path,0,-.25,0);
-for(let i=0;i<5;i++){const s=box(g,rand(.9,1.7),.07,rand(1.2,2.4),
-cave?TEX.caveRock:TEX.rock,rand(-2,2),.02,rand(-2.4,2.4));
-s.rotation.y=rand(-.15,.15);}
 if(cave){
 for(const s of[-1,1]){
-const wall=box(g,2.2,8,TILE,TEX.caveRock,s*4.6,3.4,0);
-wall.rotation.z=s*.18;
-for(let i=0;i<3;i++){const r=mesh(g,G.dodeca,TEX.caveRock,
-s*rand(3.4,4.1),rand(.2,4.6),rand(-2.6,2.6));
-r.scale.setScalar(rand(.5,1.1));r.rotation.set(rand(0,3),rand(0,3),0);}}
-box(g,11,2.4,TILE,TEX.caveRock,0,7.4,0);
+const wall=box(g,2.6,7.5,TILE,TEX.caveRock,s*4.7,3.2,0);
+wall.rotation.z=s*.22;wall.rotation.y=rand(-.06,.06);
+for(let i=0;i<5;i++){const r=mesh(g,G.dodeca,TEX.caveRock,
+s*rand(3.3,4.2),rand(.1,5),rand(-2.8,2.8));
+r.scale.set(rand(.5,1.2),rand(.5,1.3),rand(.5,1.1));
+r.rotation.set(rand(0,3),rand(0,3),rand(0,3));}}
+/* low arched ceiling, visible in frame */
+for(let i=-2;i<=2;i++){
+const seg=box(g,2.3,1.6,TILE,TEX.caveRock,i*2.05,6.1-Math.abs(i)*.55,0);
+seg.rotation.z=-i*.34;}
 for(let i=0;i<4;i++){
-const st=cone(g,rand(.18,.4),rand(.9,2.2),TEX.caveRock,
-rand(-3.4,3.4),5.6,rand(-2.7,2.7));st.rotation.x=PI;}
-if(Math.random()<.75)crystal(g,(Math.random()<.5?-1:1)*rand(3,3.5),rand(.3,.7),rand(-2.5,2.5),rand(.8,1.6));
-if(Math.random()<.5){const sm=cone(g,rand(.25,.5),rand(.7,1.6),TEX.caveRock,
-(Math.random()<.5?-1:1)*rand(3,3.6),.5,rand(-2.5,2.5));}
+const len=rand(.8,2);
+const st=cone(g,rand(.16,.36),len,TEX.caveRock,rand(-3.2,3.2),5.9-len/2,rand(-2.7,2.7));
+st.rotation.x=PI;}
+if(Math.random()<.8)crystal(g,(Math.random()<.5?-1:1)*rand(2.9,3.4),rand(.3,.7),rand(-2.5,2.5),rand(.9,1.7));
+if(Math.random()<.55)cone(g,rand(.25,.5),rand(.7,1.6),TEX.caveRock,
+(Math.random()<.5?-1:1)*rand(2.9,3.5),.5,rand(-2.5,2.5));
 }else{
+for(let i=0;i<4;i++){const s=box(g,rand(.9,1.6),.06,rand(1.1,2.2),TEX.rock,
+rand(-2,2),.015,rand(-2.4,2.4));s.rotation.y=rand(-.15,.15);}
 for(const s of[-1,1]){
 box(g,.28,.3,TILE,TEX.rock,s*(PATHW/2+.1),-.12,0);
 const a=box(g,8,.5,TILE,0x2e6b3a,s*6,-3.2,0);a.rotation.z=s*.62;
@@ -302,7 +302,6 @@ r.scale.setScalar(rand(.1,.2));}}}
 box(g,4.4,22,TILE-.4,cave?TEX.caveRock:0x4a4038,0,-12,0);
 g.rotation.y=-Math.atan(curveD(w+TILE/2));
 scene.add(g);tiles.push({g,w});}
-/* black mountain face with a hole, at the cave mouth */
 function spawnCaveMouth(w){
 const g=new THREE.Group();
 for(const s of[-1,1]){
@@ -310,9 +309,9 @@ const side=mesh(g,G.dodeca,TEX.caveRock,s*9,7,0);
 side.scale.set(7,11,4);side.rotation.set(.4,s*.5,.3);
 const side2=mesh(g,G.dodeca,TEX.caveRock,s*5.2,3.4,0);
 side2.scale.set(2.6,5,3);}
-const top=mesh(g,G.dodeca,TEX.caveRock,0,11.5,0);
-top.scale.set(9,5.5,4);top.rotation.z=.2;
-const peak=cone(g,7,13,TEX.caveRock,0,20,-2);
+const top=mesh(g,G.dodeca,TEX.caveRock,0,10.5,0);
+top.scale.set(9,5,4);top.rotation.z=.2;
+cone(g,7,13,TEX.caveRock,0,19,-2);
 scene.add(g);props.push({g,w,x:0,y:0,mouth:true});}
 function groundAt(w){for(const tl of tiles)if(w>=tl.w&&w<tl.w+TILE)return true;return false;}
 function makeRock(){const g=new THREE.Group(),m=mesh(g,G.dodeca,TEX.rock,0,0,0);
@@ -350,8 +349,8 @@ const kind=['magnet','shield','spring'][Math.random()*3|0],g=new THREE.Group();
 if(kind==='magnet'){const m=mesh(g,G.torus,0xe23b3b,0,0,0);m.rotation.z=PI;
 box(g,.24,.3,.24,0xd8d8e0,-.32,-.28,0);box(g,.24,.3,.24,0xd8d8e0,.32,-.28,0);}
 else if(kind==='shield'){
-const s=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:0x4db8ff,transparent:true,opacity:.4}));
-s.scale.setScalar(.5);g.add(s);ball(g,.2,0x1e6fd0,0,0,0);}
+const s=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:0x4db8ff,transparent:true,opacity:.35}));
+s.scale.setScalar(.45);g.add(s);ball(g,.18,0x1e6fd0,0,0,0);}
 else{cyl(g,.24,.4,0xd8c8a8,0,-.55,0);
 const cap=ball(g,1,0xb02030,0,-.32,0);cap.scale.set(.55,.32,.55);
 ball(g,.09,0xe8eaf2,.22,-.14,.15);ball(g,.07,0xe8eaf2,-.25,-.18,-.1);}
@@ -441,18 +440,15 @@ f.scale.set(.3,rand(.8,1.4),.3);f.rotation.z=PI/2;return g;}
 function makeTorch(){const g=new THREE.Group();
 cyl(g,.07,1.5,TEX.bark,0,.75,0);cyl(g,.16,.3,0x55504a,0,1.6,0);
 const flame=new THREE.Mesh(G.cone,new THREE.MeshBasicMaterial({color:0xff8c2a}));
-flame.scale.set(.2,.55,.2);flame.position.y=1.95;g.add(flame);
+flame.scale.set(.17,.5,.17);flame.position.y=1.95;g.add(flame);
 const core=new THREE.Mesh(G.cone,new THREE.MeshBasicMaterial({color:0xffd23f}));
-core.scale.set(.1,.34,.1);core.position.y=1.9;g.add(core);
-const halo=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial(
-{color:0xff8c42,transparent:true,opacity:.12}));
-halo.scale.setScalar(.7);halo.position.y=1.95;g.add(halo);
-g.userData={flame,core,halo};return g;}
+core.scale.set(.085,.3,.085);core.position.y=1.9;g.add(core);
+g.userData={flame,core};return g;}
 function spawnJungle(w){
 if(zoneAt(w)==='cave'){
 if(Math.round(w/TILE)%2===0)for(const side of[-1,1]){
 const g=makeTorch();scene.add(g);
-props.push({g,w:w+1,x:side*3.2,y:0,torch:g.userData,phase:rand(0,6)});}
+props.push({g,w:w+1,x:side*3.05,y:0,torch:g.userData,phase:rand(0,6)});}
 return;}
 for(const side of[-1,1]){
 const n=3+(Math.random()<.6?1:0);
@@ -667,11 +663,9 @@ p.g.position.set(p.laneX+curve(p.w),p.kind==='spring'?.75:1+Math.sin(t*3+p.w)*.1
 if(p.kind!=='spring')p.g.rotation.y+=dt*2.5;}
 for(const p of props){p.g.position.set(p.x+curve(p.w),p.y||0,Z(p.w));
 if(p.animal)animateAnimal(p);
-else if(p.torch){const f=(1+Math.sin(t*13+p.phase)*.22)*(.55+torchGlow*.65);
-p.torch.flame.scale.set(.2*f,.55*f,.2*f);
-p.torch.core.scale.set(.1*f,.34*f,.1*f);
-p.torch.halo.scale.setScalar(.7*f);
-p.torch.halo.material.opacity=.05+torchGlow*.13;}
+else if(p.torch){const f=(1+Math.sin(t*13+p.phase)*.2)*(.6+torchGlow*.55);
+p.torch.flame.scale.set(.17*f,.5*f,.17*f);
+p.torch.core.scale.set(.085*f,.3*f,.085*f);}
 else if(p.sway!==undefined)p.g.rotation.z=Math.sin(t*1.1+p.sway)*.02;}
 for(const b of birds){b.w+=b.spd*dt;
 if(b.w<traveled-15){b.w=traveled+rand(120,180);b.off=rand(-8,8);b.y=rand(9,15);}
@@ -692,7 +686,7 @@ if(p.t>.22){scene.remove(p.m);popped.splice(i,1);}}}
 function updateCamera(dt){
 const camX=curve(traveled-9.6)+relX*.35;
 camera.position.x+=(camX-camera.position.x)*Math.min(1,dt*5);
-camera.position.y+=(4.9-camera.position.y)*Math.min(1,dt*3);
+camera.position.y+=((4.9-caveAmt*.7)-camera.position.y)*Math.min(1,dt*3);
 camera.position.z=9.6;
 if(shakeT>0){shakeT-=dt;camera.position.x+=rand(-.14,.14);camera.position.y+=rand(-.1,.1);}
 camera.fov=(camera.aspect<.75?78:66)+clamp(speed-13,0,17)*.5;
