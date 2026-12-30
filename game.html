@@ -6,9 +6,9 @@
 <title>Khargosh aur Sher</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{overflow:hidden;background:#87ceeb;font-family:sans-serif;touch-action:none}
+body{overflow:hidden;background:#7ec3ee;font-family:sans-serif;touch-action:none}
 #hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;color:#fff;font-weight:bold;font-size:20px;text-shadow:2px 2px 4px #000;z-index:5}
-#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;z-index:10;text-align:center;padding:20px}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;z-index:10;text-align:center;padding:20px}
 #msg h1{font-size:34px;margin-bottom:10px;text-shadow:2px 2px 5px #000}
 #msg p{font-size:17px;line-height:1.6}
 #start{margin-top:20px;background:#22c55e;color:#fff;border:0;border-radius:14px;padding:16px 42px;font-size:24px;font-weight:bold}
@@ -19,209 +19,224 @@ body{overflow:hidden;background:#87ceeb;font-family:sans-serif;touch-action:none
 <div id="hud"><div>⭐ <span id="score">0</span></div><div>🥕 <span id="coins">0</span></div></div>
 <div id="msg">
 <h1>🐰 خرگوش اور شیر 🦁</h1>
-<p>شیر پیچھے ہے، پہاڑ پر بھاگو!<br>👈 👉 راستہ بدلو &nbsp; 👆 چھلانگ &nbsp; 👇 جھکو<br>گاجر لو، پتھر اور لکڑی سے بچو</p>
+<p>شیر پیچھے ہے، پہاڑ پر بھاگو!<br>👈 👉 راستہ بدلو &nbsp; 👆 چھلانگ &nbsp; 👇 جھکو</p>
 <button id="start">▶ شروع کرو</button>
 </div>
 <script>
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87c5eb);
-scene.fog=new THREE.Fog(0xa8d4f0,55,150);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);
+scene.background=new THREE.Color(0x7ec3ee);
+scene.fog=new THREE.Fog(0xbfe0f5,60,165);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8f2ff,0x55703c,1));
+const sun=new THREE.DirectionalLight(0xfff0c4,1.3);
+sun.position.set(20,34,14);sun.castShadow=true;
+sun.shadow.camera.left=-28;sun.shadow.camera.right=28;
+sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;
+sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 
-scene.add(new THREE.HemisphereLight(0xcfefff,0x5a7a3a,.95));
-const sun=new THREE.DirectionalLight(0xfff2cc,1.25);
-sun.position.set(18,30,12);sun.castShadow=true;
-sun.shadow.camera.left=-25;sun.shadow.camera.right=25;
-sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;
-sun.shadow.mapSize.set(1024,1024);
-scene.add(sun);
-
+/* مٹی اور پتھر کی بناوٹ */
+function tex(base,dots){
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);
+ for(let i=0;i<900;i++){x.fillStyle=dots[i%dots.length];
+  x.fillRect(Math.random()*128,Math.random()*128,2+Math.random()*4,2+Math.random()*3);}
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
+}
+const dirtMat=new THREE.MeshLambertMaterial({map:tex('#b78d58',['#9c7443','#cda26b','#8a6538','#e0bc82'])});
+const rockMat=new THREE.MeshLambertMaterial({map:tex('#7d7a72',['#66635c','#96938a','#57544e','#a8a49a']),side:THREE.DoubleSide});
+const grassMat=new THREE.MeshLambertMaterial({map:tex('#5d7f42',['#4c6c34','#719552','#86a862']),side:THREE.DoubleSide});
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-function box(w,h,d,c,x=0,y=0,z=0){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
- m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;
-}
-function ball(r,c,x=0,y=0,z=0,sx=1,sy=1,sz=1){
- const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),M(c));
- m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;return m;
-}
-function cone(r,h,c,x=0,y=0,z=0){
- const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),M(c));
- m.position.set(x,y,z);m.castShadow=true;return m;
-}
+function box(w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='number'?M(c):c);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
+function ball(r,c,x=0,y=0,z=0,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),M(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;return m;}
+function cone(r,h,c,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),M(c));m.position.set(x,y,z);m.castShadow=true;return m;}
 
-/* ---------- پہاڑی راستہ اور کھائی ---------- */
-function slope(side,color){
- const g=new THREE.BufferGeometry();
- const x1=side*3.6,x2=side*30;
- const v=new Float32Array([x1,0,-5, x1,0,5, x2,-34,5, x1,0,-5, x2,-34,5, x2,-34,-5]);
+/* ---------- تنگ پہاڑی راستہ، گہری کھائی ---------- */
+function slope(side,mat,drop,reach){
+ const g=new THREE.BufferGeometry(),x1=side*3.1,x2=side*reach;
+ const v=new Float32Array([x1,0,-5,x1,0,5,x2,-drop,5,x1,0,-5,x2,-drop,5,x2,-drop,-5]);
  g.setAttribute('position',new THREE.BufferAttribute(v,3));
- g.computeVertexNormals();
- return new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:color,side:THREE.DoubleSide}));
+ g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,0,3,3,3,0,0,3,3,3,0]),2));
+ g.computeVertexNormals();return new THREE.Mesh(g,mat);
 }
 const segments=[];
 function makeSegment(i){
  const g=new THREE.Group();
- const path=box(7.2,.7,10.2,i%2?0xb08954:0xa87f4e,0,-.35,0);
- g.add(path);
- g.add(box(6.4,.12,10.2,i%2?0xc49a63:0xbb9059,0,.03,0));
- g.add(slope(-1,i%2?0x6b7f4a:0x75875a));
- g.add(slope(1,i%2?0x707f52:0x67784a));
- // کنارے کے پتھر تاکہ راستہ صاف نظر آئے
- for(let s=-1;s<=1;s+=2)for(let k=0;k<3;k++){
-   const st=new THREE.Mesh(new THREE.DodecahedronGeometry(.32),M(0x8d8d94));
-   st.position.set(s*3.35,.22,-4+k*4+Math.random());st.castShadow=true;g.add(st);
+ g.add(box(6.2,.8,10.2,dirtMat,0,-.4,0));
+ g.add(slope(-1,rockMat,17,13)); g.add(slope(1,rockMat,17,13));       // کھڑی چٹان
+ const s1=slope(-1,grassMat,40,34);s1.position.set(-9.9,-17,0);g.add(s1);
+ const s2=slope(1,grassMat,40,34);s2.position.set(9.9,-17,0);g.add(s2);
+ for(let s=-1;s<=1;s+=2){
+  for(let k=0;k<3;k++){const st=new THREE.Mesh(new THREE.DodecahedronGeometry(.3),M(0x8d8d94));
+   st.position.set(s*2.9,.2,-4+k*4+Math.random());st.castShadow=true;g.add(st);}
+  g.add(box(.16,1,.16,0x6b4423,s*3,.5,-4.5)); // لکڑی کا کھمبا
  }
- // ڈھلوان پر درخت
- for(let k=0;k<4;k++){
-   const s=k%2?1:-1,d=7+Math.random()*13;
-   const y=-(d-3.6)*1.28;
-   const t=new THREE.Group();
-   t.add(box(.35,1.6,.35,0x6b4423,0,.8,0));
-   t.add(cone(1.5,3.4,0x2e6b34,0,3.1,0));
-   t.add(cone(1.05,2.4,0x388040,0,4.6,0));
-   t.position.set(s*d,y,-4+Math.random()*8);
-   const sc=.8+Math.random()*.9;t.scale.set(sc,sc,sc);
-   g.add(t);
+ for(let k=0;k<5;k++){ // ڈھلوان کے درخت
+  const s=k%2?1:-1,d=8+Math.random()*15,y=-17-(d-13)*1.1;
+  const t=new THREE.Group();
+  t.add(box(.35,1.7,.35,0x6b4423,0,.8,0));
+  t.add(cone(1.6,3.6,0x2e6b34,0,3.3,0));t.add(cone(1.1,2.5,0x3a8544,0,4.9,0));
+  t.position.set(s*d,y,-4+Math.random()*8);
+  const sc=.9+Math.random();t.scale.set(sc,sc,sc);g.add(t);
  }
- // نیچے وادی اور دریا
- const valley=box(90,.5,10.2,0x4d7c43,0,-34.4,0);valley.castShadow=false;g.add(valley);
- const river=box(7,.3,10.2,0x2f9fd8,-14,-34,0);river.castShadow=false;g.add(river);
- g.position.z=-i*10;
- scene.add(g);segments.push(g);
+ for(let k=0;k<6;k++) // کنارے پھول
+  g.add(ball(.13,[0xff5d8f,0xffd23f,0xffffff,0xb388ff][k%4],(k%2?2.65:-2.65),.18,-4.5+k*1.7));
+ const valley=box(110,.5,10.2,0x4d7c43,0,-57,0);valley.castShadow=false;g.add(valley);
+ const river=box(8,.3,10.2,0x25a7dd,-17,-56.6,0);river.castShadow=false;g.add(river);
+ g.position.z=-i*10;scene.add(g);segments.push(g);
 }
 for(let i=0;i<16;i++)makeSegment(i);
 
-/* دور کے برف والے پہاڑ اور بادل */
-const scenery=[];
+const scenery=[],clouds=[];
 for(let i=0;i<22;i++){
- const s=i%2?1:-1;
- const h=34+Math.random()*30;
- const mt=new THREE.Group();
- mt.add(cone(20+Math.random()*14,h,0x6f87a0,0,h/2-14,0));
- mt.add(cone(7,h*.32,0xffffff,0,h-14-h*.14,0));
- mt.position.set(s*(58+Math.random()*45),0,-i*16);
- scene.add(mt);scenery.push(mt);
+ const s=i%2?1:-1,h=38+Math.random()*34,mt=new THREE.Group();
+ mt.add(cone(22+Math.random()*15,h,0x6f87a0,0,h/2-18,0));
+ mt.add(cone(8,h*.3,0xffffff,0,h-18-h*.13,0));
+ mt.position.set(s*(62+Math.random()*48),0,-i*16);scene.add(mt);scenery.push(mt);
 }
-const clouds=[];
 for(let i=0;i<14;i++){
  const c=new THREE.Group();
- c.add(ball(2.4,0xffffff,0,0,0,1.6,.55,1));
- c.add(ball(1.7,0xffffff,2.2,.3,0,1.4,.5,1));
- c.add(ball(1.5,0xf4fbff,-2.2,.2,0,1.3,.5,1));
+ c.add(ball(2.6,0xffffff,0,0,0,1.7,.5,1));c.add(ball(1.8,0xffffff,2.4,.35,0,1.4,.5,1));
+ c.add(ball(1.6,0xf4fbff,-2.4,.25,0,1.3,.5,1));
  c.children.forEach(x=>x.castShadow=false);
- c.position.set((Math.random()-.5)*90,20+Math.random()*14,-i*18);
+ c.position.set((Math.random()-.5)*100,22+Math.random()*15,-i*18);
  scene.add(c);clouds.push(c);
 }
 
 /* ---------- خرگوش ---------- */
-const rabbit=new THREE.Group();
-const fur=0xf2f2f2,grey=0xd9d9de;
-rabbit.add(ball(.62,fur,0,.78,.15,1,.92,1.35));            // جسم
-rabbit.add(ball(.46,fur,0,1.28,-.72));                    // سر
-rabbit.add(ball(.2,0xffffff,0,.95,.92));                  // دم
-rabbit.add(ball(.07,0x111111,-.2,1.4,-1.1));              // آنکھیں
-rabbit.add(ball(.07,0x111111,.2,1.4,-1.1));
-rabbit.add(ball(.07,0xff7d9c,0,1.2,-1.17));               // ناک
+const rabbit=new THREE.Group(),fur=0xf4f4f4,grey=0xd9d9de;
+rabbit.add(ball(.62,fur,0,.78,.15,1,.92,1.35));
+rabbit.add(ball(.46,fur,0,1.28,-.72));
+rabbit.add(ball(.2,0xffffff,0,.95,.92));
+rabbit.add(ball(.07,0x111111,-.2,1.4,-1.1));rabbit.add(ball(.07,0x111111,.2,1.4,-1.1));
+rabbit.add(ball(.07,0xff7d9c,0,1.2,-1.17));
 const ears=[];
-[-1,1].forEach(s=>{
- const e=new THREE.Group();
- e.add(ball(.17,fur,0,.55,0,.75,3.1,.38));
- e.add(ball(.1,0xffa9bf,0,.55,-.1,.65,2.7,.25));
+[-1,1].forEach(s=>{const e=new THREE.Group();
+ e.add(ball(.17,fur,0,.55,0,.75,3.1,.38));e.add(ball(.1,0xffa9bf,0,.55,-.1,.65,2.7,.25));
  e.position.set(s*.22,1.62,-.68);e.rotation.z=s*-.16;e.rotation.x=.35;
- rabbit.add(e);ears.push(e);
-});
+ rabbit.add(e);ears.push(e);});
 const rLegs=[];
-[[-.34,.55],[.34,.55],[-.3,-.5],[.3,-.5]].forEach(p=>{
- const l=new THREE.Group();
- l.add(ball(.2,grey,0,-.28,0,.8,1.5,1.1));
- l.add(ball(.17,fur,0,-.58,-.14,1,.55,1.7));
- l.position.set(p[0],.62,p[1]);rabbit.add(l);rLegs.push(l);
-});
+[[-.34,.55],[.34,.55],[-.3,-.5],[.3,-.5]].forEach(p=>{const l=new THREE.Group();
+ l.add(ball(.2,grey,0,-.28,0,.8,1.5,1.1));l.add(ball(.17,fur,0,-.58,-.14,1,.55,1.7));
+ l.position.set(p[0],.62,p[1]);rabbit.add(l);rLegs.push(l);});
 scene.add(rabbit);
 
 /* ---------- شیر ---------- */
 const lion=new THREE.Group();
 lion.add(ball(.78,0xd99a45,0,1.02,.25,1,.95,1.45));
 lion.add(ball(.58,0xe8b25e,0,1.55,-.95));
-for(let i=0;i<14;i++){ // ایال
- const a=i/14*Math.PI*2;
- lion.add(ball(.34,i%2?0x8a4d16:0xa85f1c,Math.cos(a)*.62,1.55+Math.sin(a)*.62,-.82));
-}
+for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+ lion.add(ball(.34,i%2?0x8a4d16:0xa85f1c,Math.cos(a)*.62,1.55+Math.sin(a)*.62,-.82));}
 lion.add(ball(.3,0xf0c98a,0,1.38,-1.42,1.15,.8,.8));
-lion.add(ball(.09,0x111111,-.22,1.72,-1.42));
-lion.add(ball(.09,0x111111,.22,1.72,-1.42));
+lion.add(ball(.09,0x111111,-.22,1.72,-1.42));lion.add(ball(.09,0x111111,.22,1.72,-1.42));
 lion.add(ball(.11,0x5b2d16,0,1.5,-1.66));
 const lLegs=[];
-[[-.45,.85],[.45,.85],[-.45,-.55],[.45,-.55]].forEach(p=>{
- const l=new THREE.Group();
- l.add(box(.34,1.05,.38,0xd99a45,0,-.5,0));
- l.add(ball(.22,0xc9853a,0,-1.02,-.1,1,.6,1.4));
- l.position.set(p[0],1.05,p[1]);lion.add(l);lLegs.push(l);
-});
+[[-.45,.85],[.45,.85],[-.45,-.55],[.45,-.55]].forEach(p=>{const l=new THREE.Group();
+ l.add(box(.34,1.05,.38,0xd99a45,0,-.5,0));l.add(ball(.22,0xc9853a,0,-1.02,-.1,1,.6,1.4));
+ l.position.set(p[0],1.05,p[1]);lion.add(l);lLegs.push(l);});
 const tail=new THREE.Group();
-tail.add(box(.14,1.1,.14,0xd99a45,0,.5,0));
-tail.add(ball(.24,0x8a4d16,0,1.1,0));
+tail.add(box(.14,1.1,.14,0xd99a45,0,.5,0));tail.add(ball(.24,0x8a4d16,0,1.1,0));
 tail.position.set(0,1.25,1.35);tail.rotation.x=.7;lion.add(tail);
-lion.position.set(-1.3,0,4.6);
-scene.add(lion);
+lion.scale.set(.85,.85,.85);lion.position.set(-1.2,0,5.4);scene.add(lion);
+
+/* ---------- کنارے کے جانور ---------- */
+function goat(){const g=new THREE.Group(),c=0xe8e2d4;
+ g.add(ball(.5,c,0,.85,0,1,.9,1.4));g.add(ball(.3,c,0,1.35,-.75));
+ g.add(ball(.16,0xcfc6b2,0,1.05,-.95,.7,1.4,.7));
+ [-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.22,.06,8,12,Math.PI),M(0x8a7a5c));
+  h.position.set(s*.2,1.62,-.65);h.rotation.z=s*.6;g.add(h);
+  g.add(ball(.05,0x111111,s*.14,1.42,-1));});
+ [[-.3,.45],[.3,.45],[-.3,-.45],[.3,-.45]].forEach(p=>g.add(box(.16,.85,.16,c,p[0],.42,p[1])));
+ return g;}
+function cat(){const g=new THREE.Group(),c=0xf59b42;
+ g.add(ball(.42,c,0,.5,.1,1,1.15,1.1));g.add(ball(.32,c,0,1.12,-.25));
+ [-1,1].forEach(s=>{g.add(cone(.13,.3,c,s*.18,1.45,-.25));
+  g.add(ball(.05,0x111111,s*.12,1.16,-.54));});
+ const t=box(.12,.9,.12,c,.45,.45,.35);t.rotation.z=-.5;g.add(t);return g;}
+function cheetah(){const g=new THREE.Group(),c=0xe6b84f;
+ g.add(ball(.55,c,0,.9,0,1,.9,1.5));g.add(ball(.34,c,0,1.4,-.9));
+ for(let i=0;i<16;i++)g.add(ball(.07,0x333333,(Math.random()-.5)*.9,.9+(Math.random()-.5)*.7,(Math.random()-.5)*1.4));
+ [[-.32,.5],[.32,.5],[-.32,-.55],[.32,-.55]].forEach(p=>g.add(box(.17,.95,.17,c,p[0],.47,p[1])));
+ return g;}
+function parrot(){const g=new THREE.Group();
+ g.add(ball(.3,0x2fbf5a,0,.55,0,1,1.35,1));g.add(ball(.24,0x35d465,0,1.05,-.1));
+ const beak=cone(.13,.35,0xe63b2e,0,1,-.38);beak.rotation.x=-1.9;g.add(beak);
+ g.add(ball(.26,0x1e9e8a,-.3,.55,0,.35,1.2,1));g.add(ball(.26,0x1e9e8a,.3,.55,0,.35,1.2,1));
+ const t=box(.18,.9,.08,0x2477d6,0,-.15,.28);t.rotation.x=.35;g.add(t);
+ g.add(box(.9,.12,.12,0x6b4423,0,.05,0));return g;}
+const animals=[];
+function spawnAnimal(z){
+ const kind=[goat,cat,cheetah,parrot][Math.floor(Math.random()*4)];
+ const a=kind(),s=Math.random()<.5?-1:1;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15),M(0x8a8a92));
+ rock.position.set(s*5.1,-2.1,z);rock.scale.y=.7;rock.castShadow=true;scene.add(rock);
+ a.position.set(s*5.1,-1.45,z);a.rotation.y=s>0?.7:-.7;
+ scene.add(a);animals.push(a);animals.push(rock);
+}
+for(let i=0;i<5;i++)spawnAnimal(-55-i*38);
+/* اڑتے پرندے */
+const birds=[];
+for(let i=0;i<7;i++){
+ const b=new THREE.Group(),c=[0xffffff,0xffd23f,0x7ec8ff][i%3];
+ b.add(ball(.22,c,0,0,0,1,.8,1.6));
+ const w1=box(1.1,.05,.4,c,-.6,.1,0),w2=box(1.1,.05,.4,c,.6,.1,0);
+ b.add(w1);b.add(w2);b.userData={w1,w2};
+ b.position.set((Math.random()-.5)*36,11+Math.random()*7,-i*26);
+ scene.add(b);birds.push(b);
+}
 
 /* ---------- رکاوٹیں اور گاجریں ---------- */
 const items=[];
 function spawn(z){
- const lane=[-2,0,2][Math.floor(Math.random()*3)];
- if(Math.random()<.55){ // گاجروں کی لائن
-  for(let k=0;k<4;k++){
-   const c=new THREE.Group();
+ const lane=[-1.8,0,1.8][Math.floor(Math.random()*3)];
+ if(Math.random()<.55){
+  for(let k=0;k<4;k++){const c=new THREE.Group();
    const body=cone(.22,.75,0xff7b1c,0,0,0);body.rotation.x=Math.PI;c.add(body);
    c.add(cone(.2,.45,0x2fa84f,0,.55,0));
-   c.position.set(lane,.85,z-k*2.2);c.userData={type:'coin',lane};
-   scene.add(c);items.push(c);
-  }
+   c.position.set(lane,.85,z-k*2.2);c.userData={type:'coin'};
+   scene.add(c);items.push(c);}
  }else{
   const o=new THREE.Group();
-  if(Math.random()<.5){
-   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.85),M(0x7c7c86));
-   rock.position.y=.65;rock.castShadow=true;o.add(rock);
-   o.userData={type:'rock',lane};
-  }else{
-   const log=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2.1,12),M(0x7a4a22));
-   log.rotation.z=Math.PI/2;log.position.y=.42;log.castShadow=true;o.add(log);
-   o.userData={type:'log',lane};
-  }
+  if(Math.random()<.5){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.85),M(0x7c7c86));
+   rock.position.y=.65;rock.castShadow=true;o.add(rock);o.userData={type:'rock'};}
+  else{const log=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2,12),M(0x7a4a22));
+   log.rotation.z=Math.PI/2;log.position.y=.42;log.castShadow=true;o.add(log);o.userData={type:'log'};}
   o.position.set(lane,0,z);scene.add(o);items.push(o);
  }
 }
 for(let i=0;i<9;i++)spawn(-45-i*17);
 
 /* ---------- کھیل ---------- */
-let playing=false,lane=0,targetX=0,vy=0,py=0,duck=0;
-let speed=17,score=0,coins=0,time=0,nextSpawn=-190;
+let state='menu',lane=0,targetX=0,vy=0,py=0,duck=0;
+let speed=17,score=0,coins=0,time=0,catchT=0;
 const $=id=>document.getElementById(id);
 function reset(){
  items.forEach(o=>scene.remove(o));items.length=0;
  for(let i=0;i<9;i++)spawn(-45-i*17);
- lane=0;targetX=0;py=0;vy=0;speed=17;score=0;coins=0;nextSpawn=-190;
- rabbit.position.set(0,0,0);lion.position.set(-1.3,0,4.6);
+ lane=0;targetX=0;py=0;vy=0;speed=17;score=0;coins=0;
+ scene.add(rabbit);rabbit.rotation.set(0,0,0);rabbit.scale.set(1,1,1);
+ rabbit.position.set(0,0,0);
+ lion.rotation.set(0,0,0);lion.position.set(-1.2,0,5.4);
 }
-$('start').onclick=()=>{reset();playing=true;$('msg').style.display='none';};
-function gameOver(){
- playing=false;
- $('msg').innerHTML='<h1>🦁 شیر نے پکڑ لیا!</h1><p>اسکور: '+Math.floor(score)+'<br>گاجریں: '+coins+'</p><button id="start">▶ دوبارہ کھیلو</button>';
- $('msg').style.display='flex';
- $('start').onclick=()=>{reset();playing=true;$('msg').style.display='none';};
+function start(){reset();state='play';$('msg').style.display='none';}
+$('start').onclick=start;
+function showEnd(){
+ state='over';
+ $('msg').innerHTML='<h1>🦁 شیر لے گیا!</h1><p>اسکور: '+Math.floor(score)+'<br>گاجریں: '+coins+'</p><button id="start">▶ دوبارہ کھیلو</button>';
+ $('msg').style.display='flex';$('start').onclick=start;
 }
 function move(dir){
+ if(state!=='play')return;
  if(dir==='left'&&lane>-1)lane--;
  if(dir==='right'&&lane<1)lane++;
  if(dir==='up'&&py===0)vy=10.5;
  if(dir==='down'){if(py>0)vy=-16;duck=.55;}
- targetX=lane*2;
+ targetX=lane*1.8;
 }
 let tx=0,ty=0;
 addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
@@ -231,61 +246,75 @@ addEventListener('touchend',e=>{
  move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
 });
 addEventListener('keydown',e=>{
- if(e.key==='ArrowLeft')move('left');
- if(e.key==='ArrowRight')move('right');
- if(e.key==='ArrowUp'||e.key===' ')move('up');
- if(e.key==='ArrowDown')move('down');
+ if(e.key==='ArrowLeft')move('left');if(e.key==='ArrowRight')move('right');
+ if(e.key==='ArrowUp'||e.key===' ')move('up');if(e.key==='ArrowDown')move('down');
 });
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);
- time+=dt;
- if(playing){
+ const dt=Math.min(clock.getDelta(),.05);time+=dt;
+ birds.forEach((b,i)=>{b.position.z+=dt*3;b.position.x+=Math.sin(time+i)*dt*1.5;
+  b.userData.w1.rotation.z=Math.sin(time*10+i)*.7;b.userData.w2.rotation.z=-Math.sin(time*10+i)*.7;
+  if(b.position.z>18)b.position.z-=180;});
+ if(state==='play'){
   speed+=dt*.22;score+=dt*speed*1.4;
-  $('score').textContent=Math.floor(score);
-  $('coins').textContent=coins;
+  $('score').textContent=Math.floor(score);$('coins').textContent=coins;
   segments.forEach(s=>{s.position.z+=speed*dt;if(s.position.z>18)s.position.z-=160;});
   scenery.forEach(s=>{s.position.z+=speed*dt*.55;if(s.position.z>35)s.position.z-=352;});
   clouds.forEach(c=>{c.position.z+=speed*dt*.35;if(c.position.z>25)c.position.z-=252;});
-
+  animals.forEach(a=>{a.position.z+=speed*dt;if(a.position.z>16)a.position.z-=190;});
   rabbit.position.x+=(targetX-rabbit.position.x)*Math.min(1,dt*11);
   if(py>0||vy>0){py+=vy*dt;vy-=27*dt;if(py<=0){py=0;vy=0;}}
   if(duck>0)duck-=dt;
-  const hop=py===0?Math.abs(Math.sin(time*11))*.34:0;
-  rabbit.position.y=py+hop;
+  rabbit.position.y=py+(py===0?Math.abs(Math.sin(time*11))*.34:0);
   rabbit.scale.y=duck>0?.62:1;
   rabbit.rotation.z=(targetX-rabbit.position.x)*-.14;
   rLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*13+(i%2?Math.PI:0))*.95);
   ears.forEach((e,i)=>e.rotation.x=.35+Math.sin(time*11+i)*.13);
-
-  // شیر پیچھے نظر آتا رہے، خرگوش کے پیچھے پیچھے
-  lion.position.x+=((rabbit.position.x*.75-1.15)-lion.position.x)*Math.min(1,dt*2.2);
-  lion.position.y=Math.abs(Math.sin(time*9))*.22;
-  lion.position.z=4.6+Math.sin(time*.8)*.35;
+  lion.position.x+=((rabbit.position.x*.75-1.1)-lion.position.x)*Math.min(1,dt*2.2);
+  lion.position.y=Math.abs(Math.sin(time*9))*.2;
+  lion.position.z=5.4+Math.sin(time*.8)*.35;
   lLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*10+(i%2?Math.PI:0))*.8);
   tail.rotation.z=Math.sin(time*6)*.35;
-
   for(let i=items.length-1;i>=0;i--){
    const o=items[i];o.position.z+=speed*dt;
    if(o.userData.type==='coin')o.rotation.y+=dt*4;
    if(Math.abs(o.position.z)<.85&&Math.abs(o.position.x-rabbit.position.x)<.95){
     if(o.userData.type==='coin'){coins++;scene.remove(o);items.splice(i,1);continue;}
-    if(py<.95){gameOver();}
+    if(py<.95){state='catch';catchT=0;}
    }
-   if(o.position.z>12){scene.remove(o);items.splice(i,1);spawn(nextSpawn);nextSpawn-=17;if(nextSpawn<-230)nextSpawn=-150;}
+   if(o.position.z>12){scene.remove(o);items.splice(i,1);spawn(-150-Math.random()*30);}
   }
- }else{
-  rabbit.position.y=Math.abs(Math.sin(time*3))*.12;
-  lion.position.y=Math.abs(Math.sin(time*3+1))*.08;
  }
- camera.position.set(rabbit.position.x*.55,5.6,10.5);
- camera.lookAt(rabbit.position.x*.8,1.1,-9);
+ else if(state==='catch'){ /* شیر پکڑ کر کیمرے کی طرف لے جاتا ہے */
+  catchT+=dt;
+  if(catchT<.7){ /* جھپٹا */
+   lion.position.x+=(rabbit.position.x-lion.position.x)*dt*7;
+   lion.position.z+=(1.6-lion.position.z)*dt*7;
+   lion.position.y=Math.abs(Math.sin(time*14))*.25;
+   rabbit.position.x+=Math.sin(time*40)*.012;
+  }else if(catchT<1.1){ /* گردن سے پکڑا */
+   if(rabbit.parent!==lion){lion.add(rabbit);
+    rabbit.position.set(0,.55,-2.05);rabbit.rotation.set(.5,0,.55);rabbit.scale.set(1,1,1);}
+   rLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*18+i)*.7);
+  }else if(catchT<2.1){ /* کیمرے کی طرف منہ */
+   lion.rotation.y+=(Math.PI-lion.rotation.y)*dt*3.2;
+   lion.position.y=Math.abs(Math.sin(time*8))*.12;
+   rLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*15+i)*.6);
+  }else if(catchT<3.8){ /* لے کر چلا گیا */
+   lion.position.z+=dt*3.4;
+   lion.position.y=Math.abs(Math.sin(time*9))*.18;
+   lLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*10+(i%2?Math.PI:0))*.8);
+   rLegs.forEach((l,i)=>l.rotation.x=Math.sin(time*13+i)*.5);
+  }else showEnd();
+ }
+ else{rabbit.position.y=Math.abs(Math.sin(time*3))*.12;
+  lion.position.y=Math.abs(Math.sin(time*3+1))*.08;}
+ camera.position.set(rabbit.parent===lion?lion.position.x*.4:rabbit.position.x*.55,4.6,11.5);
+ camera.lookAt(0,.7,-10);
  renderer.render(scene,camera);
 }
 animate();
