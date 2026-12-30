@@ -12,6 +12,7 @@ canvas{display:block;position:fixed;inset:0}.hidden{display:none!important}
 #hud .pill{background:rgba(10,8,24,.65);border:1px solid rgba(255,170,80,.55);border-radius:999px;padding:2px 16px;display:flex;gap:8px}
 #hearts{position:fixed;top:calc(56px + env(safe-area-inset-top));left:14px;z-index:5;font-size:24px;pointer-events:none}
 #clock{position:fixed;top:calc(56px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;font-size:22px;pointer-events:none}
+#zone{position:fixed;top:22%;left:0;right:0;text-align:center;z-index:6;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(26px,8vw,44px);letter-spacing:4px;text-shadow:0 4px 24px rgba(0,0,0,.8);opacity:0;transition:opacity .5s}
 #power{position:fixed;top:calc(56px + env(safe-area-inset-top));right:14px;z-index:5;font-size:20px;font-weight:800;color:#ffb066;pointer-events:none;background:rgba(10,8,24,.8);border-radius:999px;padding:2px 14px;display:none}
 #flash{position:fixed;inset:0;background:rgba(255,30,30,.4);z-index:8;pointer-events:none;opacity:0;transition:opacity .12s}
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:rgba(8,4,20,.45)}
@@ -24,12 +25,12 @@ canvas{display:block;position:fixed;inset:0}.hidden{display:none!important}
 .btn{display:inline-block;margin-top:16px;background:linear-gradient(180deg,#ff8c42,#e85d04);color:#fff;border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:22px;padding:12px 42px;border-radius:999px;box-shadow:0 6px 0 #9c3d02}
 .keys{color:#8a82b0;font-size:12px;margin-top:12px;font-weight:600}
 </style></head><body>
-<canvas id="c"></canvas><div id="flash"></div>
+<canvas id="c"></canvas><div id="flash"></div><div id="zone"></div>
 <div id="hud"><div class="pill" id="score">0 m</div><div class="pill">🥕 <span id="carrots">0</span></div></div>
 <div id="hearts">❤️❤️❤️</div><div id="clock">☀️</div><div id="power"></div>
 <div id="start" class="overlay"><div class="panel">
 <h1>SHADOW<br>DASH</h1>
-<p>The lion is hunting you. Day will turn to night as you run.<br>Swipe to dodge · Up to jump · Down to duck<br>🧲 magnet &nbsp; 🛡️ shield &nbsp; 🍄 bounce<br>3 hearts. Don't stop running.</p>
+<p>Run through the jungle, into the black mountain cave.<br>Swipe to dodge · Up to jump · Down to duck<br>🧲 magnet &nbsp; 🛡️ shield &nbsp; 🍄 bounce<br>3 hearts. The lion is hunting you.</p>
 <div class="btn" id="startBtn">RUN</div><div class="keys" id="bestStart"></div>
 <div class="keys">Arrow keys / WASD, space to jump</div></div></div>
 <div id="over" class="overlay hidden"><div class="panel">
@@ -45,11 +46,38 @@ canvas{display:block;position:fixed;inset:0}.hidden{display:none!important}
 import * as THREE from 'three';
 const PI=Math.PI,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-const mats={},M=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
-const G={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(1,18,12),
+
+/* procedural textures so surfaces are not flat colour */
+function makeTex(base,specks,n=2600,streaks=0){
+const cv=document.createElement('canvas');cv.width=cv.height=256;
+const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+for(let i=0;i<n;i++){x.fillStyle=specks[Math.random()*specks.length|0];
+x.globalAlpha=rand(.12,.5);const s=rand(1,5);
+x.fillRect(rand(0,256),rand(0,256),s,s*rand(.5,2));}
+x.globalAlpha=.35;
+for(let i=0;i<streaks;i++){x.strokeStyle=specks[Math.random()*specks.length|0];
+x.lineWidth=rand(.6,1.6);x.beginPath();
+const sx=rand(0,256),sy=rand(0,256);x.moveTo(sx,sy);
+x.lineTo(sx+rand(-8,8),sy+rand(14,44));x.stroke();}
+x.globalAlpha=1;
+const tx=new THREE.CanvasTexture(cv);
+tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(2,2);
+return tx;}
+const TEX={
+path:new THREE.MeshLambertMaterial({map:makeTex('#6a6258',['#574f45','#7d7466','#4a433a','#8a8072'],3200)}),
+cavePath:new THREE.MeshLambertMaterial({map:makeTex('#333038',['#242228','#45414c','#1c1a20','#55505e'],3200)}),
+rock:new THREE.MeshLambertMaterial({map:makeTex('#5c564e',['#453f38','#736a5e','#332e28'],3000)}),
+caveRock:new THREE.MeshLambertMaterial({map:makeTex('#2b2830',['#1c1a20','#3d3944','#141218','#4c4754'],3400)}),
+furGrey:new THREE.MeshLambertMaterial({map:makeTex('#c4c8d4',['#a8adb9','#d8dce6','#9298a6'],1800,900)}),
+furLion:new THREE.MeshLambertMaterial({map:makeTex('#a8642a',['#8a4f1e','#c07c38','#75451a'],1800,900)}),
+mane:new THREE.MeshLambertMaterial({map:makeTex('#2e180a',['#1c0e05','#452610','#120802'],1200,1400)}),
+leaf:new THREE.MeshLambertMaterial({map:makeTex('#1a6634',['#124d26','#26803c','#0d3d1e','#35a04c'],3000)}),
+bark:new THREE.MeshLambertMaterial({map:makeTex('#4a3520',['#332414','#5f462c','#241808'],1600,700)})};
+const mats={},M=c=>typeof c==='object'?c:(mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c})));
+const G={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(1,20,14),
 cyl:new THREE.CylinderGeometry(1,1,1,14),cone:new THREE.ConeGeometry(1,1,14),
 dodeca:new THREE.DodecahedronGeometry(1,0),circle:new THREE.CircleGeometry(0.5,20),
-torus:new THREE.TorusGeometry(0.32,0.13,10,20,PI)};
+torus:new THREE.TorusGeometry(0.32,0.13,10,20,PI),octa:new THREE.OctahedronGeometry(1,0)};
 function mesh(p,geo,c,x=0,y=0,z=0){const m=new THREE.Mesh(geo,M(c));m.position.set(x,y,z);
 m.castShadow=true;m.receiveShadow=true;p.add(m);return m;}
 function box(p,w,h,d,c,x=0,y=0,z=0){const m=mesh(p,G.box,c,x,y,z);m.scale.set(w,h,d);return m;}
@@ -102,42 +130,56 @@ new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:0
 st.scale.setScalar(rand(.12,.32));st.position.set(rand(-160,160),rand(30,110),-225);
 scene.add(st);stars.push(st);}
 
-/* day cycle: 0 dawn, .25 noon, .5 evening, .75 night */
-let dayT=0.12;const DAY_LEN=95;
+/* zones: jungle, then cave inside the black mountain, repeat */
+const ZONE_LEN=720,CAVE_START=430,CAVE_END=640;
+const zoneAt=w=>{const m=((w%ZONE_LEN)+ZONE_LEN)%ZONE_LEN;
+return m>=CAVE_START&&m<CAVE_END?'cave':'jungle';};
+let caveAmt=0,lastZone='jungle';
+const zoneEl=document.getElementById('zone');
+function showZone(txt){zoneEl.textContent=txt;zoneEl.style.opacity=1;
+setTimeout(()=>zoneEl.style.opacity=0,2200);}
+
+let dayT=.12;const DAY_LEN=95;
 const KEYS=[
- {t:0,   sky:0xffb37a,fog:0xf2b98a,sun:0xff9a55,sunI:1.5,hemiI:.95,amb:0xffd9b0,gnd:0x3d5a35,sunY:14,sunX:-45,star:0, moon:0, icon:'🌅'},
- {t:.25, sky:0x6ec6ff,fog:0xa8dcff,sun:0xfff4dc,sunI:2.1,hemiI:1.25,amb:0xd6efff,gnd:0x4a7a3d,sunY:62,sunX:8,  star:0, moon:0, icon:'☀️'},
- {t:.5,  sky:0xff8a5c,fog:0xe89a7a,sun:0xff7a2a,sunI:1.5,hemiI:.9, amb:0xffc9a0,gnd:0x354d2e,sunY:13,sunX:48, star:.15,moon:.2,icon:'🌇'},
- {t:.75, sky:0x141033,fog:0x1d1840,sun:0x8aa8ff,sunI:.55,hemiI:.5, amb:0x6a7bd8,gnd:0x10241a,sunY:42,sunX:30, star:1, moon:1, icon:'🌙'},
- {t:1,   sky:0xffb37a,fog:0xf2b98a,sun:0xff9a55,sunI:1.5,hemiI:.95,amb:0xffd9b0,gnd:0x3d5a35,sunY:14,sunX:-45,star:0, moon:0, icon:'🌅'}];
+{t:0,sky:0xffb37a,fog:0xf2b98a,sun:0xff9a55,sunI:1.5,hemiI:.95,amb:0xffd9b0,gnd:0x3d5a35,sunY:14,sunX:-45,star:0,moon:0,icon:'🌅'},
+{t:.25,sky:0x6ec6ff,fog:0xa8dcff,sun:0xfff4dc,sunI:2.1,hemiI:1.25,amb:0xd6efff,gnd:0x4a7a3d,sunY:62,sunX:8,star:0,moon:0,icon:'☀️'},
+{t:.5,sky:0xff8a5c,fog:0xe89a7a,sun:0xff7a2a,sunI:1.5,hemiI:.9,amb:0xffc9a0,gnd:0x354d2e,sunY:13,sunX:48,star:.15,moon:.2,icon:'🌇'},
+{t:.75,sky:0x141033,fog:0x1d1840,sun:0x8aa8ff,sunI:.55,hemiI:.5,amb:0x6a7bd8,gnd:0x10241a,sunY:42,sunX:30,star:1,moon:1,icon:'🌙'},
+{t:1,sky:0xffb37a,fog:0xf2b98a,sun:0xff9a55,sunI:1.5,hemiI:.95,amb:0xffd9b0,gnd:0x3d5a35,sunY:14,sunX:-45,star:0,moon:0,icon:'🌅'}];
 const clockEl=document.getElementById('clock');
 let torchGlow=0;
 function updateDay(dt){
-  if(state==='run')dayT=(dayT+dt/DAY_LEN)%1;
-  let a=KEYS[0],b=KEYS[1];
-  for(let i=0;i<KEYS.length-1;i++)if(dayT>=KEYS[i].t&&dayT<=KEYS[i+1].t){a=KEYS[i];b=KEYS[i+1];break;}
-  const k=(dayT-a.t)/Math.max(.0001,b.t-a.t);
-  const mix=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),k);
-  scene.background.copy(mix(a.sky,b.sky));
-  scene.fog.color.copy(mix(a.fog,b.fog));
-  sun.color.copy(mix(a.sun,b.sun));
-  sun.intensity=lerp(a.sunI,b.sunI,k);
-  hemi.intensity=lerp(a.hemiI,b.hemiI,k);
-  hemi.color.copy(mix(a.amb,b.amb));hemi.groundColor.copy(mix(a.gnd,b.gnd));
-  const sx=lerp(a.sunX,b.sunX,k),sy=lerp(a.sunY,b.sunY,k);
-  sunBall.position.set(camera.position.x*.6+sx,sy,-230);
-  sunBall.material.opacity=1-lerp(a.moon,b.moon,k);
-  sunBall.material.color.copy(mix(a.sun,b.sun));
-  moon.material.opacity=lerp(a.moon,b.moon,k);
-  moon.position.x=camera.position.x*.6+45;
-  const starO=lerp(a.star,b.star,k);
-  for(const st of stars)st.material.opacity=starO*.9;
-  torchGlow=0.25+starO*0.75;
-  clockEl.textContent=k<.5?a.icon:b.icon;
-  /* real sun direction, so shadows fall on the path and sides */
-  sun.position.set(camera.position.x+sx*.55,Math.max(14,sy*.75),10);
-  sun.target.position.set(camera.position.x,0,-14);
-}
+if(state==='run')dayT=(dayT+dt/DAY_LEN)%1;
+const target=zoneAt(traveled)==='cave'?1:0;
+caveAmt+=(target-caveAmt)*Math.min(1,dt*1.6);
+if(state==='run'&&zoneAt(traveled)!==lastZone){
+lastZone=zoneAt(traveled);
+showZone(lastZone==='cave'?'⛰️ THE BLACK CAVE':'🌴 THE JUNGLE');
+if(lastZone==='cave')sRoar();}
+let a=KEYS[0],b=KEYS[1];
+for(let i=0;i<KEYS.length-1;i++)if(dayT>=KEYS[i].t&&dayT<=KEYS[i+1].t){a=KEYS[i];b=KEYS[i+1];break;}
+const k=(dayT-a.t)/Math.max(.0001,b.t-a.t);
+const mix=(x,y)=>new THREE.Color(x).lerp(new THREE.Color(y),k);
+const caveCol=new THREE.Color(0x0a0910);
+scene.background.copy(mix(a.sky,b.sky)).lerp(caveCol,caveAmt);
+scene.fog.color.copy(mix(a.fog,b.fog)).lerp(caveCol,caveAmt);
+scene.fog.near=lerp(45,14,caveAmt);scene.fog.far=lerp(180,78,caveAmt);
+sun.color.copy(mix(a.sun,b.sun));
+sun.intensity=lerp(a.sunI,b.sunI,k)*(1-caveAmt*.88);
+hemi.intensity=lerp(a.hemiI,b.hemiI,k)*(1-caveAmt*.62)+caveAmt*.14;
+hemi.color.copy(mix(a.amb,b.amb));hemi.groundColor.copy(mix(a.gnd,b.gnd));
+const sx=lerp(a.sunX,b.sunX,k),sy=lerp(a.sunY,b.sunY,k);
+sunBall.position.set(camera.position.x*.6+sx,sy,-230);
+sunBall.material.opacity=(1-lerp(a.moon,b.moon,k))*(1-caveAmt);
+sunBall.material.color.copy(mix(a.sun,b.sun));
+moon.material.opacity=lerp(a.moon,b.moon,k)*(1-caveAmt);
+moon.position.x=camera.position.x*.6+45;
+const starO=lerp(a.star,b.star,k)*(1-caveAmt);
+for(const st of stars)st.material.opacity=starO*.9;
+torchGlow=.25+lerp(a.star,b.star,k)*.75+caveAmt*.6;
+clockEl.textContent=caveAmt>.5?'⛰️':(k<.5?a.icon:b.icon);
+sun.position.set(camera.position.x+sx*.55,Math.max(14,sy*.75),10);
+sun.target.position.set(camera.position.x,0,-14);}
 
 const curve=w=>10*Math.sin(w*.018)+5*Math.sin(w*.043+2);
 const curveD=w=>10*.018*Math.cos(w*.018)+5*.043*Math.cos(w*.043+2);
@@ -152,74 +194,151 @@ let lastKind='',lives=3,invT=0,lionDist=LION_HOME,shakeT=0,magnetT=0,shield=fals
 function blobShadow(){const m=new THREE.Mesh(G.circle,
 new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3}));
 m.rotation.x=-PI/2;return m;}
-function buildRabbit(){const g=new THREE.Group(),fur=0xc4c8d4;
-const body=ball(g,1,fur,0,.52,0);body.scale.set(.36,.4,.48);
-const head=ball(g,1,fur,0,.98,-.3);head.scale.set(.27,.26,.26);
-ball(g,.06,0x8a4a5a,0,.94,-.56);
-ball(g,.05,0xff3040,-.13,1.05,-.5);ball(g,.05,0xff3040,.13,1.05,-.5);
-const earL=box(g,.11,.56,.05,fur,-.12,1.52,-.22);earL.rotation.z=.16;
-const earR=box(g,.11,.56,.05,fur,.12,1.52,-.22);earR.rotation.z=-.16;
-const footL=box(g,.15,.11,.34,fur,-.2,.1,-.12),footR=box(g,.15,.11,.34,fur,.2,.1,-.12);
-const pawL=ball(g,.09,fur,-.2,.32,-.5),pawR=ball(g,.09,fur,.2,.32,-.5);
-ball(g,.11,0xeef0f8,0,.55,.48);
+function buildRabbit(){const g=new THREE.Group(),fur=TEX.furGrey;
+const hips=ball(g,1,fur,0,.55,.18);hips.scale.set(.38,.42,.42);
+const chest=ball(g,1,fur,0,.62,-.22);chest.scale.set(.32,.36,.36);
+const belly=ball(g,1,0xe8eaf2,0,.42,-.18);belly.scale.set(.26,.26,.34);
+const headG=new THREE.Group();headG.position.set(0,1.02,-.42);g.add(headG);
+const head=ball(headG,1,fur,0,0,0);head.scale.set(.26,.25,.27);
+ball(headG,.13,fur,-.15,-.1,-.14);ball(headG,.13,fur,.15,-.1,-.14);
+const muzzle=ball(headG,1,0xe8eaf2,0,-.09,-.2);muzzle.scale.set(.15,.11,.14);
+ball(headG,.045,0xb04a5e,0,-.03,-.33);
+box(headG,.02,.07,.02,0xffffff,-.035,-.17,-.3);
+box(headG,.02,.07,.02,0xffffff,.035,-.17,-.3);
+ball(headG,.05,0x1a0d12,-.14,.07,-.19);ball(headG,.05,0x1a0d12,.14,.07,-.19);
+ball(headG,.018,0xffffff,-.155,.095,-.225);ball(headG,.018,0xffffff,.125,.095,-.225);
+for(const s of[-1,1])for(let i=0;i<3;i++){
+const w=box(headG,.34,.008,.008,0xffffff,s*.3,-.05-i*.035,-.28);
+w.rotation.z=s*(.12-i*.14);w.rotation.y=s*-.35;}
+const ears=[];
+for(const s of[-1,1]){
+const eg=new THREE.Group();eg.position.set(s*.11,.2,.04);headG.add(eg);
+const e1=ball(eg,1,fur,0,.24,0);e1.scale.set(.075,.27,.045);
+const e2=ball(eg,1,0xc98a9a,0,.23,-.032);e2.scale.set(.04,.2,.02);
+eg.rotation.z=s*.14;ears.push(eg);}
+const feet=[],paws=[];
+for(const s of[-1,1]){
+const thigh=ball(g,1,fur,s*.27,.42,.22);thigh.scale.set(.17,.3,.3);
+const f=box(g,.15,.1,.42,fur,s*.24,.07,.02);feet.push(f);
+const paw=ball(g,.085,fur,s*.17,.3,-.48);paws.push(paw);
+cyl(g,.06,.3,fur,s*.18,.42,-.4).rotation.x=.5;}
+ball(g,.12,0xffffff,0,.62,.55);
 const bubble=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:0x4db8ff,transparent:true,opacity:.28}));
 bubble.scale.set(.75,.95,.85);bubble.position.set(0,.75,0);bubble.visible=false;g.add(bubble);
-g.userData={ears:[earL,earR],feet:[footL,footR],paws:[pawL,pawR],bubble};return g;}
-function buildLion(){const g=new THREE.Group();
-const body=ball(g,1,0xa8642a,0,.82,.1);body.scale.set(.5,.5,.75);
-const mane=ball(g,1,0x2a1408,0,1.14,-.6);mane.scale.set(.56,.54,.38);
-const head=ball(g,1,0xa8642a,0,1.15,-.8);head.scale.set(.3,.28,.26);
-ball(g,.07,0x1a0d05,0,1.05,-1.05);
-ball(g,.05,0xffd23f,-.12,1.24,-1);ball(g,.05,0xffd23f,.12,1.24,-1);
-cone(g,.04,.16,0xffffff,-.1,.92,-1).rotation.x=PI;
-cone(g,.04,.16,0xffffff,.1,.92,-1).rotation.x=PI;
+g.userData={ears,feet,paws,bubble,head:headG};return g;}
+function buildLion(){const g=new THREE.Group(),fur=TEX.furLion;
+const hips=ball(g,1,fur,0,.86,.42);hips.scale.set(.46,.48,.48);
+const chest=ball(g,1,fur,0,.9,-.3);chest.scale.set(.5,.52,.5);
+for(const s of[-1,1]){
+const sh=ball(g,1,fur,s*.36,.82,-.42);sh.scale.set(.22,.34,.3);
+const th=ball(g,1,fur,s*.38,.78,.48);th.scale.set(.2,.36,.32);}
+const headG=new THREE.Group();headG.position.set(0,1.22,-.78);g.add(headG);
+const mane=ball(headG,1,TEX.mane,0,0,.16);mane.scale.set(.58,.6,.42);
+for(let i=0;i<16;i++){const ang=i/16*PI*2;
+const sp=cone(headG,.11,.42,TEX.mane,Math.cos(ang)*.52,Math.sin(ang)*.54,.14);
+sp.rotation.z=ang-PI/2;}
+const head=ball(headG,1,fur,0,.02,-.14);head.scale.set(.3,.28,.28);
+const muzzle=ball(headG,1,0xc98a52,0,-.1,-.36);muzzle.scale.set(.2,.15,.18);
+const jaw=box(headG,.26,.09,.3,0x9c662e,0,-.26,-.32);
+ball(headG,.075,0x2a140c,0,0,-.52);
+ball(headG,.05,0xffc21a,-.13,.12,-.36);ball(headG,.05,0xffc21a,.13,.12,-.36);
+ball(headG,.02,0x000000,-.13,.12,-.405);ball(headG,.02,0x000000,.13,.12,-.405);
+for(const s of[-1,1]){
+cone(headG,.045,.2,0xffffff,s*.11,-.2,-.44).rotation.x=PI;
+cone(headG,.035,.13,0xffffff,s*.05,-.2,-.46).rotation.x=PI;
+ball(headG,.09,TEX.mane,s*.3,.34,.05);}
 const legs=[];
 for(const sx of[-1,1])for(const sz of[-1,1]){
-const hip=new THREE.Group();hip.position.set(sx*.3,.62,sz*.42+.1);g.add(hip);
-box(hip,.17,.62,.2,0xa8642a,0,-.31,0);
-box(hip,.19,.12,.24,0x75451a,0,-.58,-.02);legs.push(hip);}
-const tail=cyl(g,.05,.9,0xa8642a,0,1.05,.85);tail.rotation.x=.7;
-ball(g,.11,0x2a1408,0,1.34,1.2);
-g.userData={legs};return g;}
+const hip=new THREE.Group();hip.position.set(sx*.32,.66,sz*.45+.05);g.add(hip);
+cyl(hip,.11,.62,fur,0,-.31,0);
+box(hip,.2,.13,.28,0x8a5424,0,-.6,-.04);
+for(let cI=-1;cI<=1;cI++)cone(hip,.025,.1,0xe8e0cc,cI*.06,-.64,-.2).rotation.x=-PI/2;
+legs.push(hip);}
+const tailG=new THREE.Group();tailG.position.set(0,1.05,.82);g.add(tailG);
+cyl(tailG,.045,.95,fur,0,.3,.28).rotation.x=.65;
+ball(tailG,.12,TEX.mane,0,.62,.58);
+g.userData={legs,head:headG,tail:tailG};return g;}
 const rabbit=buildRabbit();scene.add(rabbit);
 const lion=buildLion();scene.add(lion);
 const shadowR=blobShadow();scene.add(shadowR);
 const shadowL=blobShadow();scene.add(shadowL);
-const HOLD=new THREE.Vector3(0,1.05,-1.0);
+const HOLD=new THREE.Vector3(0,1.05,-1.05);
 const tiles=[],obs=[],carrotsArr=[],props=[],birds=[],clouds=[],mounts=[],popped=[],powers=[];
 
-function makeTile(w){const g=new THREE.Group();
-box(g,PATHW,.5,TILE,Math.round(w/TILE)%2?0x6a6258:0x5c554c,0,-.25,0);
+function crystal(p,x,y,z,s){
+const col=[0x35d6ff,0xb46aff,0x35ffb0][Math.random()*3|0];
+const c=new THREE.Mesh(G.octa,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.92}));
+c.scale.set(.16*s,.55*s,.16*s);c.position.set(x,y,z);
+c.rotation.set(rand(-.4,.4),rand(0,3),rand(-.4,.4));p.add(c);
+const halo=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14}));
+halo.scale.setScalar(.55*s);halo.position.copy(c.position);p.add(halo);
+return c;}
+function makeTile(w){const g=new THREE.Group(),cave=zoneAt(w+TILE/2)==='cave';
+box(g,PATHW,.5,TILE,cave?TEX.cavePath:TEX.path,0,-.25,0);
 for(let i=0;i<5;i++){const s=box(g,rand(.9,1.7),.07,rand(1.2,2.4),
-[0x776e60,0x655c50,0x7f7668][Math.random()*3|0],rand(-2,2),.02,rand(-2.4,2.4));
+cave?TEX.caveRock:TEX.rock,rand(-2,2),.02,rand(-2.4,2.4));
 s.rotation.y=rand(-.15,.15);}
+if(cave){
 for(const s of[-1,1]){
-box(g,.28,.3,TILE,0x7a7264,s*(PATHW/2+.1),-.12,0);
+const wall=box(g,2.2,8,TILE,TEX.caveRock,s*4.6,3.4,0);
+wall.rotation.z=s*.18;
+for(let i=0;i<3;i++){const r=mesh(g,G.dodeca,TEX.caveRock,
+s*rand(3.4,4.1),rand(.2,4.6),rand(-2.6,2.6));
+r.scale.setScalar(rand(.5,1.1));r.rotation.set(rand(0,3),rand(0,3),0);}}
+box(g,11,2.4,TILE,TEX.caveRock,0,7.4,0);
+for(let i=0;i<4;i++){
+const st=cone(g,rand(.18,.4),rand(.9,2.2),TEX.caveRock,
+rand(-3.4,3.4),5.6,rand(-2.7,2.7));st.rotation.x=PI;}
+if(Math.random()<.75)crystal(g,(Math.random()<.5?-1:1)*rand(3,3.5),rand(.3,.7),rand(-2.5,2.5),rand(.8,1.6));
+if(Math.random()<.5){const sm=cone(g,rand(.25,.5),rand(.7,1.6),TEX.caveRock,
+(Math.random()<.5?-1:1)*rand(3,3.6),.5,rand(-2.5,2.5));}
+}else{
+for(const s of[-1,1]){
+box(g,.28,.3,TILE,TEX.rock,s*(PATHW/2+.1),-.12,0);
 const a=box(g,8,.5,TILE,0x2e6b3a,s*6,-3.2,0);a.rotation.z=s*.62;
 const b=box(g,11,.5,TILE,0x1e5228,s*11.5,-8.6,0);b.rotation.z=s*.62;
-for(let i=0;i<3;i++){const r=mesh(g,G.dodeca,0x5c564c,s*rand(2.2,2.6),.05,rand(-2.6,2.6));
-r.scale.setScalar(rand(.1,.2));}}
-box(g,4.4,22,TILE-.4,0x4a4038,0,-12,0);
+for(let i=0;i<3;i++){const r=mesh(g,G.dodeca,TEX.rock,s*rand(2.2,2.6),.05,rand(-2.6,2.6));
+r.scale.setScalar(rand(.1,.2));}}}
+box(g,4.4,22,TILE-.4,cave?TEX.caveRock:0x4a4038,0,-12,0);
 g.rotation.y=-Math.atan(curveD(w+TILE/2));
 scene.add(g);tiles.push({g,w});}
+/* black mountain face with a hole, at the cave mouth */
+function spawnCaveMouth(w){
+const g=new THREE.Group();
+for(const s of[-1,1]){
+const side=mesh(g,G.dodeca,TEX.caveRock,s*9,7,0);
+side.scale.set(7,11,4);side.rotation.set(.4,s*.5,.3);
+const side2=mesh(g,G.dodeca,TEX.caveRock,s*5.2,3.4,0);
+side2.scale.set(2.6,5,3);}
+const top=mesh(g,G.dodeca,TEX.caveRock,0,11.5,0);
+top.scale.set(9,5.5,4);top.rotation.z=.2;
+const peak=cone(g,7,13,TEX.caveRock,0,20,-2);
+scene.add(g);props.push({g,w,x:0,y:0,mouth:true});}
 function groundAt(w){for(const tl of tiles)if(w>=tl.w&&w<tl.w+TILE)return true;return false;}
-function makeRock(){const g=new THREE.Group(),m=mesh(g,G.dodeca,0x6e6a62,0,0,0);
+function makeRock(){const g=new THREE.Group(),m=mesh(g,G.dodeca,TEX.rock,0,0,0);
 m.scale.set(rand(.75,1.1),rand(.65,1),rand(.75,1.1));
 m.rotation.set(rand(0,3),rand(0,3),rand(0,3));m.position.y=m.scale.y*.5;
 g.userData.h=m.scale.y+.3;return g;}
-function makeLog(){const g=new THREE.Group(),m=mesh(g,G.cyl,0x5c4028,0,.33,0);
+function makeLog(){const g=new THREE.Group(),m=mesh(g,G.cyl,TEX.bark,0,.33,0);
 m.scale.set(.33,4.8,.33);m.rotation.z=PI/2;
 for(const s of[-1,1]){const e=mesh(g,G.circle,0xb08a5c,s*2.41,.33,0);
 e.rotation.y=s*PI/2;e.scale.setScalar(.66);}
 g.userData.h=.78;return g;}
-function makeBranch(){const g=new THREE.Group(),bar=mesh(g,G.cyl,0x45301e,0,1.35,0);
+function makeBranch(){const g=new THREE.Group(),bar=mesh(g,G.cyl,TEX.bark,0,1.35,0);
 bar.scale.set(.22,PATHW+1.2,.22);bar.rotation.z=PI/2;
-for(const sx of[-1,1])box(g,.34,1.5,.34,0x6a6258,sx*(PATHW/2+.15),.68,0);
-for(let i=0;i<7;i++)ball(g,rand(.2,.38),i%2?0x1e6b34:0x175c2a,rand(-2.4,2.4),1.55+rand(0,.3),rand(-.15,.15));
+for(const sx of[-1,1])box(g,.34,1.5,.34,TEX.rock,sx*(PATHW/2+.15),.68,0);
+for(let i=0;i<7;i++)ball(g,rand(.2,.38),TEX.leaf,rand(-2.4,2.4),1.55+rand(0,.3),rand(-.15,.15));
 for(let i=0;i<4;i++)cyl(g,.025,rand(.5,.9),0x2e7d3c,rand(-2,2),1,0);
 g.userData.h=99;return g;}
+function makeStalagmite(){const g=new THREE.Group();
+cone(g,.55,1.5,TEX.caveRock,0,.75,0);
+cone(g,.32,1,TEX.caveRock,.45,.5,.2);
+crystal(g,-.4,.35,.25,.8);
+g.userData.h=1.1;return g;}
 function spawnObstacle(w,laneIdx,kind){
-const g=kind==='rock'?makeRock():kind==='log'?makeLog():makeBranch();
+if(zoneAt(w)==='cave'&&kind==='branch')kind='rock';
+const g=zoneAt(w)==='cave'&&kind==='rock'&&Math.random()<.6?makeStalagmite()
+:kind==='rock'?makeRock():kind==='log'?makeLog():makeBranch();
 g.rotation.y=-Math.atan(curveD(w));scene.add(g);
 obs.push({g,w,laneX:kind==='rock'?laneIdx*LANE:0,kind,h:g.userData.h});}
 function spawnCarrot(w,laneIdx,y){const g=new THREE.Group(),b=mesh(g,G.cone,0xff7a1a,0,-.12,0);
@@ -238,8 +357,8 @@ const cap=ball(g,1,0xb02030,0,-.32,0);cap.scale.set(.55,.32,.55);
 ball(g,.09,0xe8eaf2,.22,-.14,.15);ball(g,.07,0xe8eaf2,-.25,-.18,-.1);}
 scene.add(g);powers.push({g,w,laneX:laneIdx*LANE,kind,taken:false});}
 function ledge(){const g=new THREE.Group();
-cyl(g,1.35,.5,0x5c564c,0,-.25,0);cyl(g,1.1,.18,0x3d7a44,0,.05,0);
-const p=box(g,1.7,5,1.7,0x453c34,0,-2.6,0);p.rotation.z=.3;return g;}
+cyl(g,1.35,.5,TEX.rock,0,-.25,0);cyl(g,1.1,.18,0x3d7a44,0,.05,0);
+const p=box(g,1.7,5,1.7,TEX.rock,0,-2.6,0);p.rotation.z=.3;return g;}
 
 function animal(kind){const g=new THREE.Group();
 if(kind==='goat'){const fur=0xb0a890,b=ball(g,1,fur,0,.62,0);b.scale.set(.34,.36,.55);
@@ -273,7 +392,7 @@ const hip=new THREE.Group();hip.position.set(sx*.18,.42,sz*.34);g.add(hip);
 box(hip,.09,.42,.09,fur,0,-.21,0);legs.push(hip);}
 g.userData={kind,head,legs,tail};}
 else if(kind==='parrot'){
-cyl(g,.3,.55,0x5c4028,0,.25,0);
+cyl(g,.3,.55,TEX.bark,0,.25,0);
 const bird=new THREE.Group();bird.position.y=.57;g.add(bird);
 const b=ball(bird,1,0xc02838,0,.22,0);b.scale.set(.16,.2,.16);
 const head=new THREE.Group();head.position.set(0,.42,0);bird.add(head);
@@ -284,8 +403,8 @@ const wings=[];for(const sx of[-1,1]){const p=new THREE.Group();
 p.position.set(sx*.14,.3,0);bird.add(p);box(p,.05,.2,.26,0x2450a8,sx*.05,-.06,.02);wings.push(p);}
 box(bird,.06,.03,.3,0xc02838,0,.08,.24);
 g.userData={kind,head,wings,bird};}
-else{cyl(g,.16,1.1,0x5c4028,0,.55,0);
-cyl(g,.07,1.5,0x6d4c2f,0,1.12,0).rotation.z=PI/2;
+else{cyl(g,.16,1.1,TEX.bark,0,.55,0);
+cyl(g,.07,1.5,TEX.bark,0,1.12,0).rotation.z=PI/2;
 const body=new THREE.Group();body.position.set(0,1.12,0);g.add(body);
 const b=ball(body,1,0x6d4c38,0,-.42,0);b.scale.set(.2,.26,.18);
 ball(body,.16,0x6d4c38,0,-.08,0);ball(body,.11,0xc09a72,0,-.1,-.08);
@@ -301,28 +420,26 @@ a.position.y=.14;const baseRot=side>0?-PI/2:PI/2;a.rotation.y=baseRot;g.add(a);
 scene.add(g);props.push({g,w,x:side*4.2,y:0,animal:a,baseRot,phase:rand(0,6)});}
 
 function makeTree(){const g=new THREE.Group(),kind=Math.random();
-cyl(g,.17,1.9,0x45301e,0,.95,0).rotation.z=rand(-.1,.1);
-if(kind<.45){ball(g,rand(.95,1.35),0x175c2a,0,2.4,0);
-ball(g,rand(.6,.9),0x1e7034,rand(-.7,.7),2.9,rand(-.4,.4));
-ball(g,rand(.5,.8),0x26803c,rand(-.7,.7),2,rand(-.4,.4));
-for(let i=0;i<3;i++)cyl(g,.025,rand(.8,1.3),0x1e7034,rand(-.9,.9),1.5,rand(-.5,.5));}
-else if(kind<.75){cone(g,1,1.7,0x14522a,0,1.9,0);
-cone(g,.75,1.4,0x1a6634,0,2.8,0);cone(g,.5,1.2,0x14522a,0,3.6,0);}
-else{for(let i=0;i<4;i++){const br=cyl(g,.05,rand(.9,1.5),0x55453a,rand(-.4,.4),2.1,0);
+cyl(g,.18,2.1,TEX.bark,0,1.05,0).rotation.z=rand(-.1,.1);
+if(kind<.5){
+for(let i=0;i<5;i++)ball(g,rand(.6,1.15),TEX.leaf,rand(-.8,.8),rand(2,3.4),rand(-.6,.6));
+for(let i=0;i<4;i++)cyl(g,.025,rand(.9,1.6),0x1e7034,rand(-1,1),1.6,rand(-.6,.6));}
+else if(kind<.8){cone(g,1.05,1.8,TEX.leaf,0,2,0);
+cone(g,.8,1.5,TEX.leaf,0,2.9,0);cone(g,.52,1.25,TEX.leaf,0,3.8,0);}
+else{for(let i=0;i<5;i++){const br=cyl(g,.05,rand(.9,1.6),0x55453a,rand(-.4,.4),2.2,0);
 br.rotation.z=rand(.6,1.2)*(i%2?1:-1);br.rotation.y=rand(0,6);}}
-g.scale.setScalar(rand(1,1.9));g.rotation.y=rand(0,6);return g;}
+g.scale.setScalar(rand(1.1,2));g.rotation.y=rand(0,6);return g;}
 function makeBush(){const g=new THREE.Group();
-ball(g,rand(.4,.65),0x1a6634,0,.35,0);
-ball(g,rand(.3,.5),0x26803c,rand(-.4,.4),.5,rand(-.3,.3));
+for(let i=0;i<4;i++)ball(g,rand(.3,.6),TEX.leaf,rand(-.45,.45),rand(.3,.65),rand(-.35,.35));
 for(let i=0;i<3;i++)ball(g,.06,[0xff5a8a,0xffd23f,0xffffff][Math.random()*3|0],
-rand(-.5,.5),rand(.45,.75),rand(-.4,.4));return g;}
+rand(-.5,.5),rand(.45,.8),rand(-.4,.4));return g;}
 function makePillar(){const g=new THREE.Group(),h=rand(1.6,3.6);
-box(g,.85,.4,.85,0x6a6258,0,.2,0);cyl(g,.34,h,0x776e60,0,.4+h/2,0);
-if(Math.random()<.6)box(g,.9,.35,.9,0x6a6258,0,.55+h,0);
-const f=mesh(g,G.cyl,0x6a6258,rand(-.9,.9),.3,rand(-.6,.6));
+box(g,.85,.4,.85,TEX.rock,0,.2,0);cyl(g,.34,h,TEX.rock,0,.4+h/2,0);
+if(Math.random()<.6)box(g,.9,.35,.9,TEX.rock,0,.55+h,0);
+const f=mesh(g,G.cyl,TEX.rock,rand(-.9,.9),.3,rand(-.6,.6));
 f.scale.set(.3,rand(.8,1.4),.3);f.rotation.z=PI/2;return g;}
 function makeTorch(){const g=new THREE.Group();
-cyl(g,.07,1.5,0x45301e,0,.75,0);cyl(g,.16,.3,0x55504a,0,1.6,0);
+cyl(g,.07,1.5,TEX.bark,0,.75,0);cyl(g,.16,.3,0x55504a,0,1.6,0);
 const flame=new THREE.Mesh(G.cone,new THREE.MeshBasicMaterial({color:0xff8c2a}));
 flame.scale.set(.2,.55,.2);flame.position.y=1.95;g.add(flame);
 const core=new THREE.Mesh(G.cone,new THREE.MeshBasicMaterial({color:0xffd23f}));
@@ -332,19 +449,24 @@ const halo=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial(
 halo.scale.setScalar(.7);halo.position.y=1.95;g.add(halo);
 g.userData={flame,core,halo};return g;}
 function spawnJungle(w){
+if(zoneAt(w)==='cave'){
+if(Math.round(w/TILE)%2===0)for(const side of[-1,1]){
+const g=makeTorch();scene.add(g);
+props.push({g,w:w+1,x:side*3.2,y:0,torch:g.userData,phase:rand(0,6)});}
+return;}
 for(const side of[-1,1]){
-const n=2+(Math.random()<.6?1:0);
-for(let i=0;i<n;i++){const dist=rand(4.8,13),r=Math.random();
-const g=r<.62?makeTree():r<.82?makeBush():makePillar();scene.add(g);
+const n=3+(Math.random()<.6?1:0);
+for(let i=0;i<n;i++){const dist=rand(4.6,13),r=Math.random();
+const g=r<.68?makeTree():r<.86?makeBush():makePillar();scene.add(g);
 props.push({g,w:w+rand(-2,4),x:side*dist,y:-(dist-3.2)*.52,sway:rand(0,6)});}
-if(Math.random()<.55){const g=makeBush();scene.add(g);
-props.push({g,w:w+rand(0,TILE),x:side*3.7,y:-.35,sway:rand(0,6)});}}
+const g=makeBush();scene.add(g);
+props.push({g,w:w+rand(0,TILE),x:side*3.7,y:-.35,sway:rand(0,6)});}
 if(Math.round(w/TILE)%2===0)for(const side of[-1,1]){
 const g=makeTorch();scene.add(g);
 props.push({g,w:w+1,x:side*3.35,y:-.1,torch:g.userData,phase:rand(0,6)});}}
 function spawnMountain(w){for(const side of[-1,1])if(Math.random()<.7){
 const g=new THREE.Group(),h=rand(35,60),r=rand(22,38);
-cone(g,r,h,0x5a6a8a,0,-30+h/2,0);cone(g,r*.42,h*.34,0xffffff,0,-30+h-h*.17,0);
+cone(g,r,h,TEX.caveRock,0,-30+h/2,0);cone(g,r*.42,h*.34,0xffffff,0,-30+h-h*.17,0);
 g.traverse(o=>o.castShadow=false);scene.add(g);
 mounts.push({g,w,x:side*rand(75,125)});}}
 function spawnCloud(w){const g=new THREE.Group();
@@ -365,8 +487,10 @@ birds.push({g,w:w+i*3,off:off+i*1.5,y:y+rand(-1,1),spd});}}
 let nextW=0,lastGapW=-999,prevGap=false;
 function spawnWorld(){while(nextW<traveled+190){spawnChunk(nextW);nextW+=TILE;}}
 function spawnChunk(w){
+const m=((w%ZONE_LEN)+ZONE_LEN)%ZONE_LEN;
+if(m>=CAVE_START-TILE&&m<CAVE_START)spawnCaveMouth(w+TILE);
 const diff=Math.min(1,traveled/800);
-const gapChance=traveled<80?0:Math.min(.16,.05+traveled*.0001);
+const gapChance=traveled<80||zoneAt(w)==='cave'?0:Math.min(.16,.05+traveled*.0001);
 const isGap=w-lastGapW>45&&!prevGap&&Math.random()<gapChance;
 if(isGap){lastGapW=w;prevGap=true;lastKind='gap';
 spawnCarrot(w+1.5,0,1.2);spawnCarrot(w+3,0,1.9);spawnCarrot(w+4.5,0,1.2);}
@@ -382,14 +506,14 @@ for(let i=0;i<3;i++)spawnCarrot(start+i*1.7,cl,.8);}}
 else if(Math.random()<.5){const cl=(Math.random()*3|0)-1;
 for(let i=0;i<3;i++)spawnCarrot(w+1+i*1.7,cl,.8);}}
 spawnJungle(w);
-if(Math.random()<.6)spawnAnimal(w+rand(0,TILE),Math.random()<.5?-1:1);
+if(zoneAt(w)!=='cave'&&Math.random()<.6)spawnAnimal(w+rand(0,TILE),Math.random()<.5?-1:1);
 const ci=Math.round(w/TILE);
 if(ci%9===0)spawnMountain(w+rand(60,180));
 if(ci%4===0)spawnCloud(w+rand(0,60));
 if(ci%7===0)spawnBirds(w+rand(30,90));}
 function despawn(){const cut=(arr,back)=>{for(let i=arr.length-1;i>=0;i--)
 if(arr[i].w<traveled-back){scene.remove(arr[i].g);arr.splice(i,1);}};
-cut(tiles,22);cut(obs,14);cut(carrotsArr,12);cut(props,16);cut(powers,12);}
+cut(tiles,22);cut(obs,14);cut(carrotsArr,12);cut(props,18);cut(powers,12);}
 
 function act(a){initAudio();
 if(state==='start'){startGame();return;}if(state!=='run')return;
@@ -431,13 +555,11 @@ function crash(){if(state!=='run')return;
 state='caught';ct=0;grabbed=false;lionSpd=0;overShown=false;
 lionStart=lion.position.clone();lionStart.y=Math.max(0,lionStart.y);
 rabX=rabbit.position.x;duckT=0;rabbit.scale.set(1,1,1);rabbit.visible=true;sRoar();}
-/* lion never goes below the path: y is always >= 0 */
 function updateCinematic(dt){ct+=dt;const L=lion.position;
 if(ct<.5){const k=ease(clamp(ct/.5,0,1));
 L.x=lerp(lionStart.x,rabX,k);L.z=lerp(lionStart.z,1.35,k);L.y=0;}
 else if(ct<1){if(!grabbed){grabbed=true;scene.attach(rabbit);lion.attach(rabbit);}
-L.y=0;
-rabbit.position.lerp(HOLD,Math.min(1,dt*10));
+L.y=0;rabbit.position.lerp(HOLD,Math.min(1,dt*10));
 rabbit.rotation.x=lerp(rabbit.rotation.x,1.1,dt*8);
 rabbit.rotation.z=lerp(rabbit.rotation.z,0,dt*6);}
 else if(ct<1.9){L.y=0;lion.rotation.y=ease((ct-1)/.9)*PI;}
@@ -446,14 +568,14 @@ rabbit.rotation.z=Math.sin(ct*5)*.14;}
 else if(ct<4.2){L.y=0;lion.rotation.y=PI+ease((ct-3.4)/.8)*PI;}
 else{if(!lionW)lionW=traveled;
 lionSpd=Math.min(13,lionSpd+14*dt);lionW+=lionSpd*dt;
-L.z-=lionSpd*dt;L.x=curve(lionW);
-L.y=Math.abs(Math.sin(t*8))*.07;
+L.z-=lionSpd*dt;L.x=curve(lionW);L.y=Math.abs(Math.sin(t*8))*.07;
 lion.rotation.y=-Math.atan(curveD(lionW));}
 if(!grabbed){vy-=26*dt;rabbitY=Math.max(rabbitY+vy*dt,0);
 rabbit.position.y=rabbitY;rabbit.rotation.x=-.3;}
 if(ct>5.6&&!overShown){overShown=true;showOver();}
 const amp=ct<.5?.9:(ct>4.2?.75:.1);
-lion.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*13+i*1.7)*amp);}
+lion.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*13+i*1.7)*amp);
+lion.userData.tail.rotation.z=Math.sin(t*3)*.3;}
 
 function updatePlayer(dt){
 relX+=(lane*LANE-relX)*Math.min(1,dt*10);
@@ -483,7 +605,8 @@ rabbit.rotation.x=falling?-.3:-.08;
 const ud=rabbit.userData,amp=(onGround&&!falling)?.6:.2;
 ud.feet.forEach((f,i)=>f.rotation.x=Math.sin(t*17+i*PI)*amp);
 ud.paws.forEach((p,i)=>p.rotation.x=Math.sin(t*17+i*PI+PI)*amp*.7);
-ud.ears.forEach((e,i)=>e.rotation.x=-.35+Math.sin(t*10+i)*.1);
+ud.ears.forEach((e,i)=>e.rotation.x=-.4+Math.sin(t*10+i)*.12);
+ud.head.rotation.x=Math.sin(t*12)*.05;
 if(state==='run'){
 for(const o of obs){const dz=o.w-traveled;
 if(dz>-.8&&dz<.8){
@@ -517,6 +640,8 @@ lion.position.z=lionDist;
 lion.position.y=Math.abs(Math.sin(t*7.6))*.13;
 lion.rotation.y=-Math.atan(curveD(Math.max(0,traveled-lionDist)));
 lion.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*13+i*1.7)*.75);
+lion.userData.head.rotation.x=Math.sin(t*7.6)*.06;
+lion.userData.tail.rotation.z=Math.sin(t*4)*.35;
 shadowL.position.set(lion.position.x,.04,lion.position.z);shadowL.visible=true;}
 function animateAnimal(p){const a=p.animal,u=a.userData,ph=p.phase;
 if(u.kind==='goat'){u.head.rotation.x=.55+Math.sin(t*1.4+ph)*.5;
@@ -551,14 +676,16 @@ else if(p.sway!==undefined)p.g.rotation.z=Math.sin(t*1.1+p.sway)*.02;}
 for(const b of birds){b.w+=b.spd*dt;
 if(b.w<traveled-15){b.w=traveled+rand(120,180);b.off=rand(-8,8);b.y=rand(9,15);}
 b.g.position.set(b.off+curve(b.w)*.6,b.y,Z(b.w));
+b.g.visible=caveAmt<.5;
 b.g.userData.wings.forEach((w2,i)=>w2.rotation.z=(i?-1:1)*(.3+Math.sin(t*12+b.g.userData.phase)*.55));}
 for(const c of clouds){
 if(c.w<traveled-60){c.w=traveled+rand(260,380);c.x=rand(-50,50);c.y=rand(22,34);}
 c.g.position.set(c.x+Math.sin(t*.1+c.w)*3+curve(c.w)*.3,c.y,Z(c.w));
+c.g.visible=caveAmt<.5;
 c.mat.color.copy(scene.background).lerp(new THREE.Color(0xffffff),.65);}
 for(const m of mounts){
 if(m.w<traveled-120){m.w=traveled+rand(320,480);m.x=(Math.random()<.5?-1:1)*rand(75,125);}
-m.g.position.set(m.x,0,Z(m.w));}
+m.g.position.set(m.x,0,Z(m.w));m.g.visible=caveAmt<.5;}
 for(let i=popped.length-1;i>=0;i--){const p=popped[i];p.t+=dt;
 p.m.scale.setScalar(1+p.t*2.5);p.m.position.y+=dt*2.5;
 if(p.t>.22){scene.remove(p.m);popped.splice(i,1);}}}
@@ -601,6 +728,7 @@ for(const arr of[tiles,obs,carrotsArr,props,birds,clouds,mounts,powers]){
 for(const o of arr)scene.remove(o.g);arr.length=0;}
 popped.length=0;scene.attach(rabbit);
 traveled=0;speed=0;carrots=0;lane=0;relX=0;lastKind='';dayT=.12;
+caveAmt=0;lastZone='jungle';
 lives=3;invT=0;lionDist=LION_HOME;shakeT=0;magnetT=0;shield=false;showHearts();
 rabbitY=0;vy=0;onGround=true;duckT=0;falling=false;
 ct=0;grabbed=false;lionSpd=0;lionW=0;overShown=false;
