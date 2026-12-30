@@ -1,0 +1,138 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rabbit Run</title>
+<style>body{margin:0;overflow:hidden;font-family:sans-serif;background:#87ceeb}
+#hud{position:fixed;top:10px;left:10px;color:#fff;font-weight:bold;text-shadow:2px 2px 3px #000;z-index:5}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.45);z-index:6;text-align:center}
+button{font-size:22px;padding:12px 30px;border:0;border-radius:30px;background:#22c55e;color:#fff}
+#back{position:fixed;top:10px;right:10px;z-index:7;color:#fff;background:#0008;padding:8px 14px;border-radius:20px;text-decoration:none}
+</style></head><body>
+<div id="hud"></div><a id="back" href="index.html">⬅ Wapas</a>
+<div id="msg"><h1>🐰 Rabbit Run 🦁</h1><p>Upar swipe = Jump<br>Niche swipe = Jhukna<br>Left / Right swipe = Mor par murna</p><button onclick="start()">▶ Khelo</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0xa8d8ea,30,110);
+let cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+let ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;document.body.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x2d6a2d,.9));
+let sun=new THREE.DirectionalLight(0xfff2cc,1.2);sun.position.set(20,40,10);sun.castShadow=true;scene.add(sun);
+function M(c){return new THREE.MeshStandardMaterial({color:c})}
+function box(w,h,d,c,x=0,y=0,z=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=true;return m}
+function sph(r,c,x=0,y=0,z=0){let m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),M(c));m.position.set(x,y,z);m.castShadow=true;return m}
+function cyl(a,b,h,c,x=0,y=0,z=0){let m=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,10),M(c));m.position.set(x,y,z);m.castShadow=true;return m}
+let rabbit=new THREE.Group();
+let rbody=sph(.42,0xffffff,0,.55,0);rbody.scale.set(1,.9,1.3);rabbit.add(rbody);
+rabbit.add(sph(.32,0xffffff,0,.95,-.45));rabbit.add(sph(.07,0xff88aa,0,.9,-.76));
+let ear1=box(.13,.65,.05,0xffffff,-.15,1.5,-.4),ear2=box(.13,.65,.05,0xffffff,.15,1.5,-.4);
+ear1.rotation.x=ear2.rotation.x=.35;rabbit.add(ear1,ear2);rabbit.add(sph(.18,0xffffff,0,.65,.55));
+scene.add(rabbit);
+let lion=new THREE.Group();let lbody=sph(.55,0xd9a441,0,.7,0);lbody.scale.set(1,.9,1.4);lion.add(lbody);
+lion.add(sph(.48,0x8b5a1e,0,1,-.6));lion.add(sph(.36,0xe8b85c,0,1,-.85));lion.add(cyl(.05,.05,1,0xd9a441,0,1,.8));
+scene.add(lion);
+let segs=[],obs=[],coins=[],trees=[],birds=[],gems=[];
+let dirs=[[0,-1],[1,0],[0,-1],[-1,0]];
+let px=0,pz=10,dirI=0,totalLen=0;
+function addSeg(len){
+ let d=dirs[dirI%4],turn=(dirI%4==1)?'right':(dirI%4==3)?'left':null;
+ let seg={x:px,z:pz,dx:d[0],dz:d[1],len:len,start:totalLen,turn:turn,turnDone:dirI==0};
+ segs.push(seg);
+ for(let i=0;i<len;i+=2){
+   let x=px+d[0]*i,z=pz+d[1]*i;
+   if(!(i>4&&Math.random()<.06)){
+     let t=box(d[0]?2.2:1.7,.35,d[1]?2.2:1.7,0x9a7b4f,x,-.18,z);scene.add(t);
+   }else if(i>4){obs.push({s:totalLen+i,type:'gap',done:false});}
+   [-1,1].forEach(side=>{
+     if(Math.random()<.55){let tr=new THREE.Group();
+       let tx=x+(d[1]?side*(5+Math.random()*7):(Math.random()*4-2)),tz=z+(d[0]?side*(5+Math.random()*7):(Math.random()*4-2));
+       tr.add(cyl(.25,.4,3,0x6b4423,0,1.5,0));tr.add(sph(1.4+Math.random(),0x228b22,0,4,0));tr.add(sph(1,0x2ea84f,.8,3.4,.3));
+       if(Math.random()<.12){let a=Math.random()<.5?0x8b5a2b:0xffffff;tr.add(sph(.35,a,.9,3.2,0));tr.add(sph(.25,a,.9,3.65,0));}
+       tr.position.set(tx,-2,tz);scene.add(tr);trees.push(tr);}
+     if(Math.random()<.7){let g=cyl(.01,.09,.7,0x33cc55,x+(d[1]?side*1.3:Math.random()-.5),.3,z+(d[0]?side*1.3:Math.random()-.5));scene.add(g);trees.push(g);}
+   });
+   let s=totalLen+i;
+   if(s>25&&Math.random()<.16){let c=cyl(.32,.32,.08,0xffd700,x,.8,z);c.rotation.x=Math.PI/2;c.material=new THREE.MeshStandardMaterial({color:0xffd700,metalness:.7,roughness:.25,emissive:0x664400});scene.add(c);coins.push({s:s,m:c,got:false});}
+   if(s>35&&Math.random()<.075){
+     let types=['stone','gorilla','monkey','animal','chest'],type=types[Math.floor(Math.random()*types.length)],g=new THREE.Group();
+     if(type=='stone')g.add(sph(.45,0x888888,0,.35,0));
+     if(type=='gorilla'){g.add(sph(.6,0x333333,0,.8,0));g.add(sph(.4,0x222222,0,1.55,0));g.add(sph(.3,0x555555,0,1.45,.3));}
+     if(type=='animal'){g.add(sph(.4,0xff7733,0,.4,0));g.add(sph(.28,0xff9944,0,.85,0));}
+     if(type=='monkey'){g.add(box(3,.18,.18,0x6b4423,0,2.6,0));g.add(sph(.4,0x8b5a2b,0,1.75,0));g.add(sph(.3,0xd2a679,0,2.25,0));}
+     if(type=='chest'){g.add(box(.9,.6,.7,0x8b4513,0,.3,0));g.add(box(.95,.25,.75,0xffd700,0,.68,0));}
+     g.position.set(x,0,z);scene.add(g);obs.push({s:s,type:type,m:g,done:false});
+   }
+ }
+ px+=d[0]*len;pz+=d[1]*len;totalLen+=len;dirI++;
+}
+for(let i=0;i<14;i++)addSeg(28+Math.random()*22);
+for(let i=0;i<10;i++){let b=new THREE.Group();b.add(sph(.18,0xffffff));let w1=box(.7,.05,.25,0xdddddd,-.4,0,0),w2=box(.7,.05,.25,0xdddddd,.4,0,0);b.add(w1,w2);b.userData={w1,w2};scene.add(b);birds.push(b);}
+function posAt(s){
+ for(let sg of segs){if(s>=sg.start&&s<=sg.start+sg.len){let d=s-sg.start;return{x:sg.x+sg.dx*d,z:sg.z+sg.dz*d,dx:sg.dx,dz:sg.dz,seg:sg};}}
+ let sg=segs[segs.length-1];return{x:sg.x+sg.dx*sg.len,z:sg.z+sg.dz*sg.len,dx:sg.dx,dz:sg.dz,seg:sg};
+}
+let playing=false,s=0,speed=9,score=0,coinN=0,time=0,vy=0,jy=0,duck=0,lionGap=7,stumbles=0,checkpoint=0,nextCheck=60,shake=0;
+function start(){document.getElementById('msg').style.display='none';playing=true;}
+function gameOver(t){playing=false;if(navigator.vibrate)navigator.vibrate(300);
+ document.getElementById('msg').innerHTML='<h1>'+t+'</h1><p>Score: '+Math.floor(score)+' | 🪙 '+coinN+'</p><button onclick="respawn()">▶ Checkpoint se dobara</button>';
+ document.getElementById('msg').style.display='flex';}
+function respawn(){s=checkpoint;lionGap=7;stumbles=0;jy=0;vy=0;obs.forEach(o=>{if(o.s>s)o.done=false});segs.forEach(sg=>{if(sg.start+sg.len>s&&sg.start>0)sg.turnDone=false});
+ document.getElementById('msg').style.display='none';playing=true;}
+function swipe(dir){
+ if(!playing)return;
+ if(dir=='up'&&jy==0)vy=8.5;
+ if(dir=='down')duck=.55;
+ if(dir=='left'||dir=='right'){
+   let p=posAt(s),next=segs[segs.indexOf(p.seg)+1];
+   if(next&&next.turn&&!next.turnDone&&(next.start-s)<14){
+     if(next.turn==dir){next.turnDone=true;score+=20;}
+     else gameOver('❌ Ghalat mor! Khargosh gir gaya');
+   }
+ }
+}
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});
+addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.abs(dx)<20&&Math.abs(dy)<20){swipe('up');return;}
+ swipe(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));});
+addEventListener('keydown',e=>{swipe({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key])});
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(playing){
+  time+=dt;
+  speed=9+Math.floor(time/180)*0.7;
+  s+=speed*dt;score+=dt*10;
+  if(time>=nextCheck){checkpoint=s;nextCheck+=90;}
+  if(totalLen-s<220)addSeg(28+Math.random()*22);
+  if(vy||jy>0){jy+=vy*dt;vy-=24*dt;if(jy<=0){jy=0;vy=0;}}
+  if(duck>0)duck-=dt;
+  lionGap=Math.min(8,lionGap+dt*.35);
+  let p=posAt(s),idx=segs.indexOf(p.seg);
+  if(idx>0&&p.seg.turn&&!p.seg.turnDone&&s>p.seg.start+1)gameOver('😱 Mor miss! Khargosh khaai mein gir gaya');
+  obs.forEach(o=>{if(!o.done&&Math.abs(o.s-s)<.7){o.done=true;
+    if(o.type=='chest'){score+=200;coinN+=10;if(navigator.vibrate)navigator.vibrate(80);
+      for(let i=0;i<18;i++){let g=sph(.12,[0x00ffff,0xff00ff,0xffff00,0x00ff88][i%4],rabbit.position.x,1,rabbit.position.z);g.userData.v=new THREE.Vector3((Math.random()-.5)*6,Math.random()*6+3,(Math.random()-.5)*6);scene.add(g);gems.push(g);}}
+    else if(o.type=='monkey'){if(duck<=0)stumble();}
+    else if(jy<.55){if(o.type=='gap')gameOver('😱 Khaai mein gir gaya!');else stumble();}
+  }});
+  coins.forEach(c=>{if(!c.got&&Math.abs(c.s-s)<.8){c.got=true;c.m.visible=false;coinN++;score+=10;}});
+ }
+ function stumble(){stumbles++;shake=.5;lionGap-=3.5;if(navigator.vibrate)navigator.vibrate(200);
+   if(lionGap<2.5||stumbles>=3)gameOver('🦁 Sher ne pakar liya!');}
+ let p=posAt(s),hop=Math.abs(Math.sin(t*11))*.22;
+ rabbit.position.set(p.x,jy+hop,p.z);rabbit.rotation.y=Math.atan2(-p.dx,-p.dz);
+ rabbit.scale.y=duck>0?.55:1;ear1.rotation.x=ear2.rotation.x=.35+Math.sin(t*11)*.18;
+ let lp=posAt(Math.max(0,s-lionGap));
+ lion.position.set(lp.x,Math.abs(Math.sin(t*9))*.18,lp.z);lion.rotation.y=Math.atan2(-lp.dx,-lp.dz);
+ shake=Math.max(0,shake-dt);
+ cam.position.set(p.x-p.dx*8+(Math.random()-.5)*shake,5.2+jy*.4,p.z-p.dz*8+(Math.random()-.5)*shake);
+ cam.lookAt(p.x+p.dx*9,1,p.z+p.dz*9);
+ coins.forEach(c=>{if(!c.got)c.m.rotation.y+=dt*5});
+ trees.forEach((tr,i)=>{tr.rotation.z=Math.sin(t*1.6+i)*.025});
+ birds.forEach((b,i)=>{let a=t*.25+i;b.position.set(p.x+Math.sin(a)*22,9+Math.sin(t+i)*1.5,p.z+Math.cos(a)*22-15);
+   b.userData.w1.rotation.z=Math.sin(t*14+i)*.7;b.userData.w2.rotation.z=-Math.sin(t*14+i)*.7;});
+ gems=gems.filter(g=>{g.position.addScaledVector(g.userData.v,dt);g.userData.v.y-=12*dt;if(g.position.y<0){scene.remove(g);return false}return true});
+ document.getElementById('hud').innerHTML='🐰 Rabbit Run | Score '+Math.floor(score)+'<br>🪙 '+coinN+' | ⏱ '+Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0');
+ ren.render(scene,cam);
+}
+animate();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+</script></body></html>
