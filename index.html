@@ -291,7 +291,7 @@ function addBtn(){
   if(!tabs.length||document.getElementById('svBtn'))return;
   const b=document.createElement('button');
   b.id='svBtn';b.textContent='🎬 Script Video';
-  b.onclick=showScriptVideo;
+  b.onclick=function(){window.showScriptVideo()};
   tabs[tabs.length-1].appendChild(b);
 }
 setInterval(addBtn,1500);addBtn();
