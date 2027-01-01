@@ -281,6 +281,37 @@ let b=document.querySelector("[data-t='people']");if(b)b.textContent=(T[localSto
 function refresh(){heartbeat();if(mode==="public")showPublic();if(mode==="private")openPrivate(otherPhone,encodeURIComponent(otherName));checkUnread()}
 if(meName&&mePhone){document.getElementById("name").value=isOwner?"owner":meName;document.getElementById("phone").value=mePhone;start()}
 setInterval(refresh,3000);
+</script><script>
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    var btns = document.querySelectorAll("button");
+    var target = null;
+    btns.forEach(function (b) {
+      if (b.textContent.includes("پوچھیں") || b.textContent.toLowerCase().includes("pooch")) target = b;
+    });
+    if (!target) return;
+    var gen = document.createElement("button");
+    gen.textContent = "🎨 تصویر بنائیں";
+    gen.style.cssText = "background:#7b2ff7;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;margin-left:8px;cursor:pointer";
+    target.parentNode.insertBefore(gen, target.nextSibling);
+    var box = document.createElement("div");
+    target.parentNode.parentNode.appendChild(box);
+    gen.onclick = function () {
+      var inp = null;
+      document.querySelectorAll("textarea,input").forEach(function (i) {
+        if (i.offsetParent !== null && i.value.trim()) inp = i;
+      });
+      if (!inp) { box.innerHTML = "<p>پہلے اوپر خانے میں لکھیں کہ کیسی تصویر چاہیے</p>"; return; }
+      box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
+      var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=1024&height=1024&nologo=true";
+      var img = new Image();
+      img.style.cssText = "width:100%;border-radius:14px;margin-top:10px";
+      img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
+      img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، دوبارہ کوشش کریں</p>"; };
+      img.src = url;
+    };
+  }, 1000);
+});
 </script></body></html>
 <script>
 (function(){
