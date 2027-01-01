@@ -303,7 +303,7 @@ window.addEventListener("load", function () {
       });
       if (!inp) { box.innerHTML = "<p>پہلے اوپر خانے میں لکھیں کہ کیسی تصویر چاہیے</p>"; return; }
       box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
-      var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=768&height=768&nologo=true";
+      var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=768&height=768&nologo=true&model=flux";
       var img = new Image();
       img.style.cssText = "width:100%;border-radius:14px;margin-top:10px";
       img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
