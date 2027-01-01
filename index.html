@@ -998,3 +998,43 @@ window.sv2Make=async function(){
 };
 })();
 </script>
+<script>
+(function(){
+var QAIDA=[
+[/بارش|بادل|گرج|بجلی|طوفان|barish|rain/i,'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Rainfall-Sitia-Lasithi-Crete-Greece.webm/Rainfall-Sitia-Lasithi-Crete-Greece.webm.480p.vp9.webm','🌧️ بارش'],
+[/برف|سردی|ٹھنڈ|barf|snow/i,'https://videos.pexels.com/video-files/857251/857251-hd_1920_1080_25fps.mp4','❄️ برف'],
+[/صحرا|ریت|اونٹ|گرمی|دھوپ|sahra|desert/i,'https://videos.pexels.com/video-files/3214448/3214448-hd_1920_1080_25fps.mp4','🏜️ صحرا'],
+[/ٹرین|ریل|اسٹیشن|سفر|train/i,'https://videos.pexels.com/video-files/2536815/2536815-hd_1366_720_24fps.mp4','🚂 ٹرین'],
+[/رات|چاند|تارے|اندھیرا|سو گیا|نیند|raat|night/i,'https://videos.pexels.com/video-files/2103099/2103099-hd_1280_720_60fps.mp4','🌙 رات'],
+[/اسکول|مدرسہ|کتاب|استاد|سبق|school/i,'https://videos.pexels.com/video-files/2103099/2103099-hd_1280_720_60fps.mp4','🏫 اسکول'],
+[/مسجد|نماز|اذان|دعا|masjid/i,'https://videos.pexels.com/video-files/3214448/3214448-hd_1920_1080_25fps.mp4','🕌 مسجد'],
+[/دریا|نہر|جھیل|کشتی|مچھلی|darya|river/i,'https://videos.pexels.com/video-files/1093662/1093662-hd_1920_1080_30fps.mp4','🌊 دریا'],
+[/پہاڑ|چوٹی|وادی|pahar/i,'https://videos.pexels.com/video-files/3571264/3571264-hd_1920_1080_30fps.mp4','⛰️ پہاڑ'],
+[/شہر|بازار|گاڑی|سڑک|دکان|shehar|city/i,'https://videos.pexels.com/video-files/2103099/2103099-hd_1280_720_60fps.mp4','🏙️ شہر'],
+[/گاؤں|کھیت|گندم|فصل|کسان|اماں|ابا|گھر|gaon/i,'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/ASMR_field_of_wheat_-_nature.webm/ASMR_field_of_wheat_-_nature.webm.480p.vp9.webm','🌾 گاؤں'],
+[/جنگل|درخت|شیر|بھیڑیا|جانور|پرندہ|jangal/i,'https://videos.pexels.com/video-files/11265968/11265968-hd_1920_1080_25fps.mp4','🌲 جنگل']
+];
+QAIDA.forEach(function(q){
+ var v=document.createElement('video');
+ v.muted=true;v.preload='auto';v.crossOrigin='anonymous';v.src=q[1];
+});
+var last='';
+setInterval(function(){
+ var cap=document.getElementById('sv2Cap');
+ var vid=document.getElementById('sv2Vid');
+ if(!cap||!vid)return;
+ var t=cap.textContent;
+ if(t===last)return;last=t;
+ for(var i=0;i<QAIDA.length;i++){
+   if(QAIDA[i][0].test(t)){
+     if(!vid.src.includes(QAIDA[i][1].split('/').pop())){
+       vid.src=QAIDA[i][1];vid.play().catch(function(){});
+     }
+     var s=document.getElementById('sv2Scene');
+     if(s)s.textContent=QAIDA[i][2];
+     break;
+   }
+ }
+},400);
+})();
+</script>
