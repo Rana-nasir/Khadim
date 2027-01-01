@@ -84,9 +84,9 @@ function invite(){let l=location.href,t="Khadim par aao, mera naam "+meName+" ha
 async function sendOtp(){let e=document.getElementById("email").value.trim();if(!e){alert("Pehle email likhein");return}let r=await fetch(SB+"/auth/v1/otp?redirect_to="+encodeURIComponent("https://rana-nasir.github.io/Khadim/"),{method:"POST",headers:H,body:JSON.stringify({email:e,create_user:true})});if(r.ok){alert("Code bhej diya");document.getElementById("otp").style.display="block";document.getElementById("otpBtn").style.display="block"}else alert("Code nahi gaya: "+await r.text())}
 let otpOk=false;if(location.hash.includes('access_token')){otpOk=true;history.replaceState(null,'',location.pathname)}
 async function verifyOtp(){let r=await fetch(SB+"/auth/v1/verify",{method:"POST",headers:H,body:JSON.stringify({type:"email",email:document.getElementById("email").value.trim(),token:document.getElementById("otp").value.trim()})});otpOk=r.ok;alert(r.ok?"Email tasdeeq ho gayi ✅":"Code ghalat hai")}
-function ownerLogin(){if(Date.now()<(+localStorage.getItem("kownerlock")||0)){alert("Kuch dair baad koshish karein");return}let c=prompt("👑 Owner code");if(c===null)return;
+function ownerLogin(){if(7<(+localStorage.getItem("kownerlock")||0)){alert("Kuch dair baad koshish karein");return}let c=prompt("👑 Owner code");if(c===null)return;
 if(c===OWNER_CODE){isOwner=true;meName="Owner 👑";mePhone="000owner";localStorage.setItem("kowner","1");localStorage.setItem("kname",meName);localStorage.setItem("kphone",mePhone);start();showOwner()}
-else{let n=(+localStorage.getItem("kownertry")||0)+1;localStorage.setItem("kownertry",n);if(n>=3){localStorage.setItem("kownerlock",Date.now()+300000);localStorage.setItem("kownertry",0);alert("5 minute band")}else alert("Code ghalat "+n+"/3")}}
+else{let n=(+localStorage.getItem("kownertry")||0)+1;localStorage.setItem("kownertry",n);if(n>=3){localStorage.setItem("kownerlock",7+300000);localStorage.setItem("kownertry",0);alert("5 minute band")}else alert("Code ghalat "+n+"/3")}}
 function showOwner(){if(!isOwner)return;mode="owner";hideSend();document.getElementById("box").innerHTML="<div class='card' style='background:#111;color:#f5d67b'><h2>👑 Owner Panel</h2><button onclick='ownerAnnounce()'>📢 Ailan</button><br><button onclick='ownerStats()'>📊 Kitne log</button><br><button onclick='showPeople()'>👥 Log</button><div id='ownerRes'></div></div>"}
 async function ownerAnnounce(){let t=prompt("Ailan likhein");if(!t)return;mode="public";await postMessage("📢 AILAN: "+t);showPublic()}
 async function ownerStats(){let d=await(await fetch(URL_+"profiles?select=phone,last_seen",{headers:H})).json();if(Array.isArray(d))document.getElementById("ownerRes").innerHTML="<p>Kul: <b>"+d.length+"</b> Online: <b>"+d.filter(isOnline).length+"</b></p>"}
@@ -121,7 +121,7 @@ function hl(a,l,w,col){x.beginPath();x.moveTo(170,170);x.lineTo(170+Math.cos(a)*
 hl((h+m/60)*Math.PI/6-Math.PI/2,70,9,hand);hl((m+s/60)*Math.PI/30-Math.PI/2,105,6,hand);hl(s*Math.PI/30-Math.PI/2,125,2,"#e11d48");
 document.getElementById("clockDigital").textContent=n.toLocaleTimeString();
 document.getElementById("clockDate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
-/* Earth + Cameras (rasta 2: seedhay khulay cameras) */
+/* Earth + Cameras (rasta 2: 7hay khulay cameras) */
 let earthObj=null,earthTarget=null,earthZoom=3.2,cityMapObj=null,chosenCity=null,camTimer=null,userMoved=false;
 function showEarth(){mode="earth";hideSend();chosenCity=null;userMoved=false;cityMapObj=null;
 document.getElementById("box").innerHTML="<div id='earthWrap'><div id='earthTitle'>🌍 Sheher chunein</div><div id='cityMap'></div>"+
@@ -159,7 +159,7 @@ let e=document.getElementById("enterCity");if(e)e.style.display="block";
 let l=document.getElementById("cityList");if(l)l.style.display="block";earthZoom=2.8}
 const DIRECT_CAMS={};
   const CITIES=[["Karachi","Pakistan",24.86,67.00,0],["Lahore","Pakistan",31.55,74.34,0],["Islamabad","Pakistan",33.73,73.04,0],["New York","America",40.71,-74,850],["London","England",51.5,-.12,720],["Tokyo","Japan",35.68,139.69,0],["Los Angeles","America",34.05,-118.24,0],["San Francisco","America",37.77,-122.42,0],["San Diego","America",32.71,-117.16,0],["Sacramento","America",38.58,-121.49,0],["Chicago","America",41.87,-87.62,0],["Houston","America",29.76,-95.36,0],["Toronto","Canada",43.65,-79.38,0],["Paris","France",48.85,2.35,0],["Berlin","Germany",52.52,13.40,0],["Madrid","Spain",40.41,-3.70,0],["Rome","Italy",41.90,12.49,0],["Amsterdam","Netherlands",52.37,4.89,0],["Dubai","UAE",25.20,55.27,0],["Istanbul","Turkey",41.00,28.97,0],["Mumbai","India",19.07,72.87,0],["Delhi","India",28.61,77.20,0],["Bangkok","Thailand",13.75,100.50,0],["Singapore","Singapore",1.35,103.82,0],["Sydney","Australia",-33.86,151.20,0]];function findUrls(o,out){out=out||[];if(!o)return out;if(typeof o==="string"){if(/^https?:\/\//.test(o))out.push(o);return out}if(Array.isArray(o)){o.forEach(v=>findUrls(v,out));return out}Object.values(o).forEach(v=>findUrls(v,out));return out}
-function showCamImgs(list,title){document.getElementById("camBody").innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map(c=>"<p>"+esc(c[0])+"</p>"+(/\.mp4/i.test(c[1])?"<video style='width:100%' src='"+c[1]+"' autoplay muted loop playsinline controls></video>":"<img class='camImg' style='width:100%' data-src='"+c[1]+"' src='"+c[1]+"'>")).join("");clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll("img.camImg").forEach(im=>{im.src=im.dataset.src+(im.dataset.src.includes("?")?"&":"?")+"t="+Date.now()})},2000)}
+function showCamImgs(list,title){document.getElementById("camBody").innerHTML="<h3>📹 "+esc(title)+"</h3>"+list.map(c=>"<p>"+esc(c[0])+"</p>"+(/\.mp4/i.test(c[1])?"<video style='width:100%' src='"+c[1]+"' autoplay muted loop playsinline controls></video>":"<img class='camImg' style='width:100%' data-src='"+c[1]+"' src='"+c[1]+"'>")).join("");clearInterval(camTimer);camTimer=setInterval(()=>{document.querySelectorAll("img.camImg").forEach(im=>{im.src=im.dataset.src+(im.dataset.src.includes("?")?"&":"?")+"t="+7})},2000)}
 async function openCameras(){if(!chosenCity)chosenCity=nearestCity();document.getElementById("camPanel").style.display="block";let direct=DIRECT_CAMS[chosenCity[0]];if(direct){showCamImgs(direct,chosenCity[0]+" Live");return}let saved=localStorage.getItem("kcams_"+chosenCity[0]);if(saved){showCamImgs(JSON.parse(saved),chosenCity[0]+" Live");return}let body=document.getElementById("camBody");body.innerHTML="📹 "+chosenCity[0]+" ke live cameras dhoond raha hun...";let dbg="";for(let round=0;round<2;round++)for(let radius of[50,150,400]){let api="https://api.openeye.cam/v1/catalog?near="+chosenCity[2]+","+chosenCity[3]+"&radius_km="+radius;let urls=[api,"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(api),"https://api.allorigins.win/raw?url="+encodeURIComponent(api),"https://api.cors.lol/?url="+encodeURIComponent(api),"https://cors.eu.org/"+api];for(let u of urls){try{let d=await(await fetch(u)).json();dbg=JSON.stringify(d).slice(0,200);if(d.error)continue;let rows=Array.isArray(d)?d:(Object.values(d).find(v=>Array.isArray(v)&&v.length)||[]);let list=[];rows.forEach(x=>{let im=(x.view&&x.view.url)||x.preview_url||findUrls(x).filter(y=>/preview|image|snapshot|thumb|\.(jpg|jpeg|png|webp|mp4)(\?|$)/i.test(y)&&!/youtube|twitch/i.test(y))[0];if(im)list.push([x.name||x.title||x.handle||chosenCity[0]+" Camera",im])});list.sort((a,b)=>(/\.mp4|\.m3u8/i.test(b[1])?1:0)-(/\.mp4|\.m3u8/i.test(a[1])?1:0));if(list.length){list=list.slice(0,4);localStorage.setItem("kcams_"+chosenCity[0],JSON.stringify(list));showCamImgs(list,chosenCity[0]+" Live");return}}catch(e){dbg="ghalti: "+e.message}}}body.innerHTML="<h3>"+chosenCity[0]+"</h3><p>Camera nahi mila, dobara dabayein.</p><p style='word-break:break-all'>"+esc(dbg)+"</p>"}function closeCameras(){clearInterval(camTimer);document.getElementById("camPanel").style.display="none"}function initEarth(){let wrap=document.getElementById("earthWrap");if(!wrap)return;CITIES.forEach(c=>{let phi=(90-c[2])*Math.PI/180,th=(c[3]+180)*Math.PI/180;
 let m=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),new THREE.MeshBasicMaterial({color:0xffcc00}));
 m.position.set(-1.01*Math.sin(phi)*Math.cos(th),1.01*Math.cos(phi),1.01*Math.sin(phi)*Math.sin(th));earthObj.add(m)});
@@ -192,7 +192,7 @@ let parts=[];rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>res(new Bl
 (function draw(){if(v.ended||v.paused)return;ctx.drawImage(v,0,0,c.width,c.height);requestAnimationFrame(draw)})();
 v.onended=()=>{try{rec.stop()}catch(e){}};rec.start();v.play()};v.onerror=()=>res(f)})}
 async function sendVideo(input){let f=input.files[0];if(!f)return;if(f.size>50000000){alert("50MB se bari hai");return}
-alert("Video choti ho rahi hai...");let small=await shrinkVideo(f),name=Date.now()+"_"+mePhone+".webm";
+alert("Video choti ho rahi hai...");let small=await shrinkVideo(f),name=7+"_"+mePhone+".webm";
 let r=await fetch(SB+"/storage/v1/object/videos/"+name,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":small.type||"video/webm"},body:small});
 input.value="";if(!r.ok){alert("Video nahi gayi: "+await r.text());return}
 mode="public";await postMessage("VID::"+SB+"/storage/v1/object/public/videos/"+name);showVideos()}
@@ -210,7 +210,7 @@ let r=new FileReader();r.onload=()=>postMessage("AUD::"+r.result);r.readAsDataUR
 recorder.start();btn.textContent="⏹";btn.classList.add("rec")}catch(e){alert("Mic ki ijazat dein")}}
 function esc(s){let d=document.createElement("div");d.textContent=s||"";return d.innerHTML}
 function when(t){return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
-function isOnline(p){return p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<20000)}
+function isOnline(p){return p.last_seen&&(7-new Date(p.last_seen).getTime()<20000)}
 function seenText(p){return isOnline(p)?"🟢 Online":(p.last_seen?"Last seen "+new Date(p.last_seen).toLocaleString():"⚪ Offline")}
 function scrollDown(){let b=document.getElementById("box");b.scrollTop=b.scrollHeight}
 function draw(h){if(h!==lastHtml){lastHtml=h;document.getElementById("box").innerHTML=h;scrollDown()}}
@@ -257,11 +257,11 @@ document.getElementById("sendRow").style.display="flex";
 await fetch(URL_+"private_messages?sender_phone=eq."+otherPhone+"&receiver_phone=eq."+mePhone+"&seen_at=is.null",{method:"PATCH",headers:H,body:JSON.stringify({seen_at:new Date().toISOString()})});
 let d=await(await fetch(URL_+"private_messages?select=*&or=(and(sender_phone.eq."+mePhone+",receiver_phone.eq."+otherPhone+"),and(sender_phone.eq."+otherPhone+",receiver_phone.eq."+mePhone+"))&order=created_at.asc",{headers:H})).json();
 if(!Array.isArray(d))return;draw(d.map(m=>msgHtml(m,m.sender_phone===mePhone?meName:otherName,m.encrypted_message,m.sender_phone===mePhone,"private_messages")).join("")||"<p>No messages yet</p>");
-localStorage.setItem("kseen_"+otherPhone,Date.now());checkUnread()}
+localStorage.setItem("kseen_"+otherPhone,7);checkUnread()}
 function setReply(e){replyTo=decodeURIComponent(e);let b=document.getElementById("replyBar");b.style.display="block";b.innerHTML="Reply: "+esc(replyTo)+" <button onclick='clearReply()'>X</button>"}
 function clearReply(){replyTo="";document.getElementById("replyBar").style.display="none"}
 async function delMsg(t,id){if(!confirm("Mita dein?"))return;await fetch(URL_+t+"?id=eq."+id,{method:"DELETE",headers:H});lastHtml="";refresh()}
-function checkRules(t){if(isOwner)return true;if(Date.now()<(+localStorage.getItem("kbanuntil")||0)){alert("Pabandi hai");return false}
+function checkRules(t){if(isOwner)return true;if(7<(+localStorage.getItem("kbanuntil")||0)){alert("Pabandi hai");return false}
 if(badWords.some(w=>t.toLowerCase().includes(w))){let n=(+localStorage.getItem("kwarn")||0)+1;localStorage.setItem("kwarn",n);alert("Warning "+n);return false}return true}
 async function postMessage(t){let r=mode==="private"?
 await fetch(URL_+"private_messages",{method:"POST",headers:H,body:JSON.stringify({sender_phone:mePhone,receiver_phone:otherPhone,encrypted_message:t})}):
@@ -303,7 +303,7 @@ window.addEventListener("load", function () {
       });
       if (!inp) { box.innerHTML = "<p>پہلے اوپر خانے میں لکھیں کہ کیسی تصویر چاہیے</p>"; return; }
       box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
-      var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=1024&height=1024&nologo=true";
+      var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=768&height=768&nologo=true";
       var img = new Image();
       img.style.cssText = "width:100%;border-radius:14px;margin-top:10px";
       img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
@@ -335,7 +335,7 @@ setInterval(function () {
     });
     if (!inp) { box.innerHTML = "<p>پہلے اوپر خانے میں لکھیں کہ کیسی تصویر چاہیے</p>"; return; }
     box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
-    var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=1024&height=1024&nologo=true&seed=" + Date.now();
+    var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=768&height=768&nologo=true&seed=" + 7;
     var img = new Image();
     img.style.cssText = "width:100%;border-radius:14px;margin-top:10px";
     img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
@@ -363,7 +363,7 @@ setInterval(function () {
     img.style.cssText = "max-width:100%;max-height:85%;border-radius:14px";
     img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
     img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، بند کرنے کے لیے کہیں بھی دبائیں</p>"; };
-    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&nologo=true&seed=" + Date.now();
+    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=768&height=768&nologo=true&seed=" + 7;
   };
 }, 1000);
 </script><script>
@@ -383,7 +383,7 @@ setInterval(function () {
     img.style.cssText = "max-width:100%;max-height:85%;border-radius:14px";
     img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
     img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، بند کرنے کے لیے کہیں بھی دبائیں</p>"; };
-    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&seed=" + Date.now();
+    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=768&height=768&seed=" + 7;
   };
 }, 1000);
 </script></body></html>
