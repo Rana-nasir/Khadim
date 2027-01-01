@@ -605,3 +605,21 @@ window.svMake=async function(){
 }
 })();
 </script>
+<script>
+(function(){
+if(location.search.includes('owner=786'))localStorage.setItem('kowner','1');
+if(localStorage.getItem('kowner')!=='1')return;
+function floatBtn(){
+  if(document.getElementById('svFloat'))return;
+  const b=document.createElement('button');
+  b.id='svFloat';b.textContent='🎬';
+  b.style.cssText='position:fixed;right:14px;bottom:92px;z-index:99999;width:58px;height:58px;border-radius:50%;border:0;background:#f5a623;font-size:27px;box-shadow:0 4px 14px rgba(0,0,0,.45)';
+  b.onclick=function(){
+    if(typeof showScriptVideo==='function')showScriptVideo();
+    else alert('Video wala code load nahi hua');
+  };
+  document.body.appendChild(b);
+}
+setInterval(floatBtn,1000);floatBtn();
+})();
+</script>
