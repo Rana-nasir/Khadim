@@ -386,7 +386,71 @@ setInterval(function () {
     img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=768&height=768&seed=" + 7;
   };
 }, 1000);
-</script></body></html>
+<script>
+setInterval(function () {
+  var gen = document.getElementById("genBtn2");
+  if (!gen || gen.dataset.fixed2) return;
+  gen.dataset.fixed2 = "1";
+  gen.onclick = function () {
+    var p = prompt("کیسی تصویر چاہیے؟ انگریزی میں لکھیں");
+    if (!p) return;
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff;font-size:18px;text-align:center";
+    document.body.appendChild(box);
+    var msg = document.createElement("p");
+    box.appendChild(msg);
+    var img = new Image();
+    img.style.cssText = "max-width:100%;max-height:78%;border-radius:14px;display:none";
+    box.appendChild(img);
+    var save = document.createElement("button");
+    save.textContent = "⬇ محفوظ کریں";
+    save.style.cssText = "display:none;background:#00a884;color:#fff;border:0;border-radius:24px;padding:13px 30px;font-size:17px;margin-top:14px;cursor:pointer";
+    box.appendChild(save);
+    var close = document.createElement("button");
+    close.textContent = "✖ بند کریں";
+    close.style.cssText = "background:#444;color:#fff;border:0;border-radius:24px;padding:11px 26px;font-size:16px;margin-top:10px;cursor:pointer";
+    close.onclick = function () { box.remove(); };
+    box.appendChild(close);
+    var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=768&height=768&seed=" + Math.floor(Math.random() * 9999);
+    save.onclick = function () {
+      save.textContent = "محفوظ ہو رہی ہے...";
+      fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(b);
+        a.download = "khadim-tasveer.jpg";
+        a.click();
+        save.textContent = "✅ محفوظ ہو گئی";
+      }).catch(function () {
+        window.open(url, "_blank");
+        save.textContent = "⬇ محفوظ کریں";
+      });
+    };
+    function load() {
+      msg.textContent = "🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...";
+      localStorage.setItem("kLastImg", Date.now());
+      img.onload = function () {
+        msg.textContent = "";
+        img.style.display = "block";
+        save.style.display = "block";
+      };
+      img.onerror = function () {
+        msg.textContent = "سروس مصروف ہے، 45 سیکنڈ بعد خود دوبارہ کوشش ہوگی...";
+        setTimeout(load, 45000);
+      };
+      img.src = url;
+    }
+    var wait = 46000 - (Date.now() - (+localStorage.getItem("kLastImg") || 0));
+    if (wait > 0) {
+      var left = Math.ceil(wait / 1000);
+      msg.textContent = "⏳ حد کا وقت باقی ہے: " + left + " سیکنڈ";
+      var timer = setInterval(function () {
+        left--;
+        if (left <= 0) { clearInterval(timer); load(); }
+        else msg.textContent = "⏳ حد کا وقت باقی ہے: " + left + " سیکنڈ";
+      }, 1000);
+    } else load();
+  };
+}, 1000);</script></body></html>
 <script>
 (function(){
 if(location.search.includes('owner=786'))localStorage.setItem('kowner','1');
