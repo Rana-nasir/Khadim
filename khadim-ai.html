@@ -106,7 +106,7 @@ speechSynthesis.speak(u);
 }
 let yaad=JSON.parse(localStorage.getItem("kyaad")||"[]");
 async function aiSePooch(sawal){
-let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:sawal,history:yaad})});
+let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:sawal,history:yaad.map(x=>({role:x.role,content:x.text}))})});
 let d=await r.json();
 let jawab=d.reply||d.jawab||d.answer||d.text||JSON.stringify(d);
 yaad.push({role:"user",text:sawal});
