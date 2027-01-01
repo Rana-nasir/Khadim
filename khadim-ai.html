@@ -96,7 +96,7 @@ document.getElementById('clock').style.display='none';
 document.getElementById('face').style.display='block';
 }
 function bolna(t){
-document.getElementById('txt').textContent=t;
+if(t.startsWith('IMG::')){let im=document.getElementById('tasveer');if(!im){im=document.createElement('img');im.id='tasveer';im.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:99';im.onclick=()=>im.remove();document.body.appendChild(im);}im.src=t.slice(5);t='حضور، تصویر بن گئی ہے۔ تصویر پر کلک کریں تو بند ہو جائے گی۔';} document.getElementById('txt').textContent=t;
 let u=new SpeechSynthesisUtterance(t);
 u.lang='ur-PK';
 u.onstart=()=>document.body.classList.add('talking');
