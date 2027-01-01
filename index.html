@@ -366,6 +366,26 @@ setInterval(function () {
     img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&nologo=true&seed=" + Date.now();
   };
 }, 1000);
+</script><script>
+setInterval(function () {
+  var gen = document.getElementById("genBtn2");
+  if (!gen || gen.dataset.fixed) return;
+  gen.dataset.fixed = "1";
+  gen.onclick = function () {
+    var p = prompt("کیسی تصویر چاہیے؟ انگریزی میں لکھیں");
+    if (!p) return;
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff;font-size:18px";
+    box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
+    box.onclick = function () { box.remove(); };
+    document.body.appendChild(box);
+    var img = new Image();
+    img.style.cssText = "max-width:100%;max-height:85%;border-radius:14px";
+    img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
+    img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، بند کرنے کے لیے کہیں بھی دبائیں</p>"; };
+    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&model=flux&seed=" + Date.now();
+  };
+}, 1000);
 </script></body></html>
 <script>
 (function(){
