@@ -140,7 +140,7 @@ for(let h of hukum){if(b.includes(h.lafz)){mood('khush');return await h.kaam(b);
 for(let k in seekha){if(b.includes(k)){mood('khush');return seekha[k];}}
 if(b.includes('نیا پروگرام')){mood('khush');setTimeout(nayaProgram,1200);return 'جی حضور، نیا پروگرام لکھنے سے پہلے آپ سے پوچھ رہا ہوں';}
 if(b.includes('نیا فنکشن')||b.includes('سیکھو')){mood('khush');setTimeout(nayaFunction,1200);return 'جی حضور، نیا فنکشن ڈالنے سے پہلے آپ سے پوچھ رہا ہوں';}
-if(b.includes('سلام')){mood('khush');return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';}
+if(b.includes('تصویر')||b.includes('فوٹو')){mood('');document.getElementById('txt').textContent='حضور، تصویر بنا رہا ہوں...';try{return await aiSePooch(b);}catch(e){return 'حضور، تصویر نہیں بنی: '+e.message;}} if(b.includes('سلام')){mood('khush');return 'وعلیکم السلام حضور، میں حاضر ہوں، حکم فرمائیے';}
 if(b.includes('وقت')||b.includes('بجے')){mood('');return waqt();}
 if(b.includes('غصہ')){mood('gussa');return 'حضور، ذرا ٹھنڈا پانی پی لیں، غصہ تھوک دیں، میں آپ کے ساتھ ہوں';}
 if(b.includes('رونا')||b.includes('رو رہا')||b.includes('اداس')||b.includes('دکھ')||b.includes('پریشان')){mood('rona');return 'حضور، دل چھوٹا نہ کریں، میں آپ کے ساتھ ہوں، بتائیے کیا بات ہے';}
