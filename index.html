@@ -847,3 +847,154 @@ document.addEventListener("click", function (e) {
 }, true);
 </script>
 </script>
+<script>
+(function(){
+function fixHeader(){
+ var h=document.querySelector('header');if(!h)return;
+ h.style.justifyContent='flex-start';h.style.gap='10px';
+ var ai=h.children[0],name=h.children[1],lang=document.getElementById('langSel');
+ ai.style.cssText='font-size:17px;font-weight:bold;background:#fff;color:#1976d2;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.25)';
+ ai.title='Bolne wala Khadim AI';ai.onclick=function(){location.href='khadim-ai.html'};
+ name.style.cssText='font-size:23px;font-weight:bold;letter-spacing:.3px';
+ if(lang)lang.style.marginInlineStart='auto';
+ document.querySelectorAll('button').forEach(function(b){
+   if(b.textContent.trim()==='AI Khadim')b.style.display='none';
+   if(b.textContent.includes('showScriptVideo'))b.textContent='🎬 Script Video';
+ });
+}
+setInterval(fixHeader,800);fixHeader();
+
+var V={
+ jungle:['جنگل 🌲','https://videos.pexels.com/video-files/11265968/11265968-hd_1920_1080_25fps.mp4'],
+ samandar:['سمندر 🌊','https://videos.pexels.com/video-files/1093662/1093662-hd_1920_1080_30fps.mp4'],
+ gaon:['گاؤں 🌾','https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/ASMR_field_of_wheat_-_nature.webm/ASMR_field_of_wheat_-_nature.webm.1080p.vp9.webm'],
+ shehar:['شہر 🏙️','https://videos.pexels.com/video-files/2103099/2103099-hd_1280_720_60fps.mp4'],
+ pahar:['پہاڑ ⛰️','https://videos.pexels.com/video-files/3571264/3571264-hd_1920_1080_30fps.mp4']};
+var K=[['gaon',/گاؤں|کھیت|گندم|اماں|gaon|khet|village/i],
+['samandar',/سمندر|دریا|پانی|samandar|samundar|sea|pani/i],
+['shehar',/شہر|گاڑی|بازار|shehar|city|bazaar/i],
+['pahar',/پہاڑ|pahar|mountain/i],
+['jungle',/جنگل|درخت|اندھیرا|jungle|jangal|forest/i]];
+var scenes=[],rec=null,chunks=[],stream=null,raf=null;
+function keyOf(t){var m=K.find(function(k){return k[1].test(t)});return m?m[0]:'jungle'}
+function status(t){var e=document.getElementById('sv2Status');if(e)e.textContent=t}
+
+window.showScriptVideo=function(){
+ if(typeof mode!=='undefined')mode='scriptvideo';
+ if(typeof hideSend==='function')hideSend();
+ document.getElementById('box').innerHTML=
+ "<div style='max-width:700px;margin:auto'>"+
+ "<div style='background:#fff;border-radius:20px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,.15);margin-bottom:14px'>"+
+ "<div style='position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9'>"+
+ "<video id='sv2Vid' autoplay muted loop playsinline crossorigin='anonymous' style='width:100%;height:100%;object-fit:cover;display:block'></video>"+
+ "<canvas id='sv2Canvas' width='960' height='540' style='display:none'></canvas>"+
+ "<div style='position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.78))'></div>"+
+ "<div id='sv2Scene' style='position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;padding:6px 14px;border-radius:20px'>🎬 منظر</div>"+
+ "<div id='sv2Cap' style='position:absolute;bottom:18px;left:16px;right:16px;color:#fff;font-size:24px;font-weight:bold;text-align:center;text-shadow:0 2px 8px #000;line-height:1.5'></div></div>"+
+ "<p id='sv2Status' style='text-align:center;color:#1565c0;font-weight:bold'></p></div>"+
+ "<div style='background:#fff;border-radius:20px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.15)'>"+
+ "<h2 style='margin:0 0 6px;color:#1565c0'>🎬 Script Video</h2>"+
+ "<p style='margin:0 0 10px'>ہر لائن ایک منظر ہے۔ شروع میں بولنے والا لکھیں، جیسے [بوڑھا] یا [بچہ]۔</p>"+
+ "<input id='sv2Title' value='چھوٹا بچہ اور جنگل' style='width:96%;margin-bottom:8px'>"+
+ "<textarea id='sv2Script' rows='6' style='width:96%;padding:14px;border-radius:16px;border:2px solid #dbe7f5;font-size:17px'>[بیان] ایک گاؤں میں ایک چھوٹا بچہ رہتا تھا۔\n[بچہ] اماں، میں جنگل جا رہا ہوں!\n[عورت] بیٹا، شام سے پہلے واپس آ جانا۔\n[بوڑھا] جنگل میں اندھیرا ہونے سے پہلے لوٹ آنا۔</textarea>"+
+ "<div style='display:flex;gap:10px;margin-top:12px'>"+
+ "<button onclick='sv2Parse()' style='flex:1;background:linear-gradient(135deg,#1e88e5,#1565c0);padding:16px;border-radius:16px;font-weight:bold'>1️⃣ Scene banayein</button>"+
+ "<button onclick='sv2Make()' style='flex:1;background:linear-gradient(135deg,#00b37e,#00875f);padding:16px;border-radius:16px;font-weight:bold'>2️⃣ Video banayein</button></div>"+
+ "<div id='sv2List'></div><div id='sv2Out' style='text-align:center;margin-top:12px'></div></div></div>";
+ sv2Preview('بوڑھا: جنگل میں اندھیرا ہونے سے پہلے لوٹ آنا۔');
+};
+function sv2Preview(text){
+ var k=keyOf(text),v=document.getElementById('sv2Vid');
+ v.src=V[k][1];v.play().catch(function(){});
+ document.getElementById('sv2Scene').textContent=V[k][0];
+ document.getElementById('sv2Cap').textContent=text;
+}
+window.sv2Parse=function(){
+ var lines=document.getElementById('sv2Script').value.split('\n').map(function(s){return s.trim()}).filter(Boolean).slice(0,20);
+ scenes=lines.map(function(line){
+   var m=line.match(/^\[(.+?)\]\s*(.*)$/);
+   var who=m?m[1].trim():'بیان',text=m?m[2]:line;
+   return{who:who,text:text,key:keyOf(text),buf:null,dur:Math.max(3,text.split(/\s+/).length*.55)};
+ });
+ document.getElementById('sv2List').innerHTML=scenes.map(function(s,i){
+   return "<div style='background:#f4f8fd;border-radius:16px;padding:12px;margin:10px 0'>"+
+   "<b style='color:#1565c0'>"+s.who+" • "+V[s.key][0]+"</b><br>"+s.text+"<br>"+
+   "<button onclick='sv2Record("+i+")' id='sv2Rec"+i+"'>🎤 Record</button>"+
+   "<button onclick='sv2PreviewScene("+i+")'>▶ منظر دیکھیں</button>"+
+   "<span id='sv2Done"+i+"'></span></div>"}).join('');
+ if(scenes[0])sv2Preview(scenes[0].who+': '+scenes[0].text);
+ status('اب ہر منظر کی آواز ریکارڈ کریں');
+};
+window.sv2PreviewScene=function(i){sv2Preview(scenes[i].who+': '+scenes[i].text)};
+window.sv2Record=async function(i){
+ var btn=document.getElementById('sv2Rec'+i);
+ if(rec&&rec.state==='recording'){rec.stop();return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){alert('Mic ki ijazat dein');return}
+ chunks=[];rec=new MediaRecorder(stream);
+ rec.ondataavailable=function(e){chunks.push(e.data)};
+ rec.onstop=async function(){
+   btn.textContent='🎤 Record';stream.getTracks().forEach(function(t){t.stop()});
+   var blob=new Blob(chunks,{type:rec.mimeType});
+   var ctx=new (window.AudioContext||window.webkitAudioContext)();
+   scenes[i].buf=await ctx.decodeAudioData(await blob.arrayBuffer());
+   scenes[i].dur=scenes[i].buf.duration+.5;
+   document.getElementById('sv2Done'+i).textContent=' ✅ '+scenes[i].buf.duration.toFixed(1)+' second';
+   sv2PreviewScene(i);
+ };
+ rec.start();btn.textContent='⏹ Rokain';status('بولیں: '+scenes[i].text);
+};
+window.sv2Make=async function(){
+ if(!scenes.length){alert('Pehle Scene banayein dabayein');return}
+ var missing=scenes.filter(function(s){return !s.buf}).length;
+ if(missing&&!confirm(missing+' scene ki awaz record nahi hui. Phir bhi video banayein?'))return;
+ var title=document.getElementById('sv2Title').value.trim()||'Khadim Video';
+ var canvas=document.getElementById('sv2Canvas'),x=canvas.getContext('2d');
+ var vid=document.getElementById('sv2Vid');
+ var ctx=new (window.AudioContext||window.webkitAudioContext)();
+ var dest=ctx.createMediaStreamDestination();
+ var stream2=canvas.captureStream(30);
+ dest.stream.getAudioTracks().forEach(function(t){stream2.addTrack(t)});
+ var total=scenes.reduce(function(a,s){return a+s.dur},0),at=ctx.currentTime+.3;
+ scenes.forEach(function(s){
+   if(s.buf){var src=ctx.createBufferSource();src.buffer=s.buf;src.connect(dest);src.connect(ctx.destination);src.start(at)}
+   at+=s.dur;
+ });
+ var mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(function(m){return window.MediaRecorder&&MediaRecorder.isTypeSupported(m)})||'';
+ var r=new MediaRecorder(stream2,mime?{mimeType:mime,videoBitsPerSecond:2500000}:undefined),parts=[];
+ r.ondataavailable=function(e){if(e.data.size)parts.push(e.data)};
+ r.onstop=function(){
+   cancelAnimationFrame(raf);
+   var ext=(r.mimeType||'').includes('mp4')?'mp4':'webm';
+   var url=URL.createObjectURL(new Blob(parts,{type:r.mimeType||'video/webm'}));
+   status('ویڈیو تیار ہے ✅');
+   document.getElementById('sv2Out').innerHTML=
+   "<video controls playsinline src='"+url+"' style='width:100%;border-radius:16px'></video><br>"+
+   "<a href='"+url+"' download='khadim-video."+ext+"' style='display:inline-block;background:#00a884;color:#fff;padding:13px 28px;border-radius:24px;text-decoration:none;font-weight:bold;margin-top:8px'>⬇ Download Video</a>";
+ };
+ var currentKey='';
+ r.start(250);
+ var start=performance.now();
+ (function loop(){
+   var el=(performance.now()-start)/1000;
+   if(el>=total+.3){r.stop();return}
+   var acc=0,idx=0;
+   for(var i=0;i<scenes.length;i++){if(el<acc+scenes[i].dur){idx=i;break}acc+=scenes[i].dur;idx=i}
+   var s=scenes[idx];
+   if(s.key!==currentKey){currentKey=s.key;vid.src=V[s.key][1];vid.play().catch(function(){});
+     document.getElementById('sv2Scene').textContent=V[s.key][0];
+     document.getElementById('sv2Cap').textContent=s.who+': '+s.text;}
+   x.fillStyle='#000';x.fillRect(0,0,960,540);
+   try{x.drawImage(vid,0,0,960,540)}catch(e){}
+   var g=x.createLinearGradient(0,300,0,540);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.8)');
+   x.fillStyle=g;x.fillRect(0,300,960,240);
+   x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,960,54);
+   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(title,480,38);
+   x.font='bold 36px sans-serif';
+   x.fillText(s.who+': '+s.text,480,492,880);
+   status('Recording... '+Math.floor(el)+' / '+Math.round(total)+' second');
+   raf=requestAnimationFrame(loop);
+ })();
+};
+})();
+</script>
