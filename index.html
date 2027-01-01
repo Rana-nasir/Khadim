@@ -383,7 +383,7 @@ setInterval(function () {
     img.style.cssText = "max-width:100%;max-height:85%;border-radius:14px";
     img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
     img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، بند کرنے کے لیے کہیں بھی دبائیں</p>"; };
-    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&model=flux&seed=" + Date.now();
+    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p) + "?width=1024&height=1024&seed=" + Date.now();
   };
 }, 1000);
 </script></body></html>
