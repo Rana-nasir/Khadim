@@ -459,7 +459,7 @@ function addBtn(){
   const tabs=document.querySelectorAll('.tabs');
   if(!tabs.length||document.getElementById('svBtn'))return;
   const b=document.createElement('button');
-  b.id='svBtn';b.textContent='🎬 Script Video';
+  b.id='svBtn';b.textContent='🎬 Script showScriptVideo';
   b.onclick=function(){window.showScriptVideo()};
   tabs[tabs.length-1].appendChild(b);
 }
