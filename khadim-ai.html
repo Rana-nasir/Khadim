@@ -104,16 +104,18 @@ u.onend=()=>document.body.classList.remove('talking');
 speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
-let yaad=[];
+let yaad=JSON.parse(localStorage.getItem("kyaad")||"[]");
 async function aiSePooch(sawal){
 let r=await fetch(SB+"/functions/v1/khadim-ai",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({message:sawal,history:yaad})});
 let d=await r.json();
 let jawab=d.reply||d.jawab||d.answer||d.text||JSON.stringify(d);
 yaad.push({role:"user",text:sawal});
 yaad.push({role:"assistant",text:jawab});
-yaad=yaad.slice(-10);
+yaad=yaad.slice(-20);
+localStorage.setItem("kyaad",JSON.stringify(yaad));
 return jawab;
 }
+function nayaFunction(){
 let sawal=prompt("حضور، جب میں کیا سنوں تو یہ نیا کام کروں؟ وہ بات لکھیں");
 if(!sawal)return;
 let jawab=prompt("اب بتائیں، اس کے جواب میں میں کیا کہوں؟");
@@ -150,7 +152,7 @@ if(b.includes('غصہ')){mood('gussa');return 'حضور، ذرا ٹھنڈا پا
 if(b.includes('رونا')||b.includes('رو رہا')||b.includes('اداس')||b.includes('دکھ')||b.includes('پریشان')){mood('rona');return 'حضور، دل چھوٹا نہ کریں، میں آپ کے ساتھ ہوں، بتائیے کیا بات ہے';}
 if(b.includes('خوش')){mood('khush');return 'یہ سن کر بڑی خوشی ہوئی حضور، اللہ آپ کو ہمیشہ خوش رکھے';}
 if(b.includes('شکریہ')){mood('khush');return 'حضور، یہ تو میرا فرض ہے، شکریے کی کوئی بات نہیں';}
-if(b.includes('نام')){mood('');return 'میرا نام خادم ہے حضور، آپ کا خادم';}
+if(b.includes('تمہارا نام')||b.includes('اپنا نام')){mood('');return 'میرا نام خادم ہے حضور، آپ کا خادم';}
 if(b.includes('حال')||b.includes('کیسے ہو')){mood('khush');return 'الحمدللہ حضور، میں ٹھیک ہوں، آپ سنائیے، آپ کا حال کیسا ہے';}
 if(b.includes('اللہ حافظ')||b.includes('خدا حافظ')){mood('');return 'اللہ حافظ حضور، اپنا خیال رکھیے گا';}
 mood('');
