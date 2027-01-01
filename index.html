@@ -312,6 +312,37 @@ window.addEventListener("load", function () {
     };
   }, 1000);
 });
+</script><script>
+setInterval(function () {
+  if (document.getElementById("genBtn")) return;
+  var target = null;
+  document.querySelectorAll("button").forEach(function (b) {
+    if (b.textContent.includes("چھ") && b.offsetParent !== null) target = b;
+  });
+  if (!target) return;
+  var gen = document.createElement("button");
+  gen.id = "genBtn";
+  gen.textContent = "🎨 تصویر بنائیں";
+  gen.style.cssText = "background:#7b2ff7;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;margin:8px;cursor:pointer";
+  target.parentNode.insertBefore(gen, target.nextSibling);
+  var box = document.createElement("div");
+  box.id = "genBox";
+  target.parentNode.parentNode.appendChild(box);
+  gen.onclick = function () {
+    var inp = null;
+    document.querySelectorAll("textarea,input").forEach(function (i) {
+      if (i.offsetParent !== null && i.value.trim()) inp = i;
+    });
+    if (!inp) { box.innerHTML = "<p>پہلے اوپر خانے میں لکھیں کہ کیسی تصویر چاہیے</p>"; return; }
+    box.innerHTML = "<p>🎨 تصویر بن رہی ہے، تھوڑا انتظار کریں...</p>";
+    var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(inp.value.trim()) + "?width=1024&height=1024&nologo=true&seed=" + Date.now();
+    var img = new Image();
+    img.style.cssText = "width:100%;border-radius:14px;margin-top:10px";
+    img.onload = function () { box.innerHTML = ""; box.appendChild(img); };
+    img.onerror = function () { box.innerHTML = "<p>تصویر نہیں بنی، دوبارہ کوشش کریں</p>"; };
+    img.src = url;
+  };
+}, 1000);
 </script></body></html>
 <script>
 (function(){
