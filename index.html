@@ -1038,3 +1038,47 @@ setInterval(function(){
 },400);
 })();
 </script>
+<script>
+(function(){
+setInterval(function(){
+ document.querySelectorAll('button').forEach(function(b){
+   var t=b.textContent;
+   if(t.includes('SCRIPT VIDEO')||t.includes('Script Video')||t.includes('showScriptVideo'))
+     b.style.display='none';
+ });
+ var f=document.getElementById('svFloat');if(f)f.remove();
+ var g=document.getElementById('genBtn2');if(g)g.remove();
+ var g1=document.getElementById('genBtn');if(g1)g1.remove();
+},600);
+
+function clipSetup(){
+ var row=document.getElementById('sendRow');
+ if(!row||document.getElementById('clipBtn'))return;
+ var btns=row.querySelectorAll('button');
+ btns[0].style.display='none';
+ btns[1].style.display='none';
+ btns[2].style.display='none';
+ var clip=document.createElement('button');
+ clip.id='clipBtn';clip.textContent='📎';
+ clip.style.cssText='background:transparent;font-size:24px';
+ var menu=document.createElement('div');
+ menu.id='clipMenu';
+ menu.style.cssText='display:none;position:fixed;bottom:84px;left:14px;z-index:99999;background:#fff;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:10px;min-width:190px';
+ menu.innerHTML=
+  "<div id='clipVid' style='padding:13px;font-size:17px;cursor:pointer'>🎬 &nbsp;ویڈیو لگائیں</div>"+
+  "<div id='clipImg' style='padding:13px;font-size:17px;cursor:pointer'>🖼️ &nbsp;تصویر لگائیں</div>"+
+  "<div id='clipEmoji' style='padding:13px;font-size:17px;cursor:pointer'>😊 &nbsp;ایموجی ڈالیں</div>";
+ document.body.appendChild(menu);
+ clip.onclick=function(e){
+   e.stopPropagation();
+   menu.style.display=menu.style.display==='block'?'none':'block';
+ };
+ document.addEventListener('click',function(){menu.style.display='none'});
+ menu.querySelector('#clipVid').onclick=function(){document.getElementById('vidFile').click()};
+ menu.querySelector('#clipImg').onclick=function(){document.getElementById('imgFile').click()};
+ menu.querySelector('#clipEmoji').onclick=function(){if(typeof toggleEmoji==='function')toggleEmoji()};
+ row.insertBefore(clip,document.getElementById('text'));
+}
+setInterval(clipSetup,800);clipSetup();
+})();
+</script>
