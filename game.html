@@ -63,30 +63,28 @@ for(let i=0;i<900;i++){g.fillStyle='#5a5a5e';g.fillRect(R()*256,R()*256,3,3)}
 g.fillStyle='#f2f2f2';g.fillRect(10,0,7,256);g.fillRect(239,0,7,256);
 g.fillRect(82,10,8,90);g.fillRect(166,10,8,90);
 g.fillRect(82,150,8,90);g.fillRect(166,150,8,90)});roadT.repeat.set(1,40);
-// ground and road
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,260),
 new THREE.MeshStandardMaterial({map:grassT,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-100;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(8.4,260),
 new THREE.MeshStandardMaterial({map:roadT,roughness:.95}));
 road.rotation.x=-Math.PI/2;road.position.set(0,.02,-100);road.receiveShadow=true;scene.add(road);
-// soldier builder: helmet, backpack, rifle, boots
 function soldier(uniform,skin){
 const g=new THREE.Group();const uni=new THREE.MeshStandardMaterial({map:uniform,roughness:.9});
-const torso=box(.62,.78,.36,uni,0,1.22,0);g.add(torso);
-g.add(box(.5,.62,.24,M(0x5a5a3c),0,1.28,.31)); // backpack
+g.add(box(.62,.78,.36,uni,0,1.22,0));
+g.add(box(.5,.62,.24,M(0x5a5a3c),0,1.28,.31));
 const head=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),M(skin,.65));
 head.position.y=1.86;head.castShadow=true;g.add(head);
 const helmet=new THREE.Mesh(new THREE.SphereGeometry(.34,18,12,0,Math.PI*2,0,Math.PI*.55),uni);
 helmet.position.y=1.94;helmet.castShadow=true;g.add(helmet);
-g.add(box(.72,.07,.72,uni,0,1.94,0)); // helmet rim
+g.add(box(.72,.07,.72,uni,0,1.94,0));
 const limbs={};
 [['armL',-.42,1.5],['armR',.42,1.5],['legL',-.19,.86],['legR',.19,.86]].forEach(a=>{
 const pivot=new THREE.Group();pivot.position.set(a[1],a[2],0);
 const isLeg=a[0].startsWith('leg');
 pivot.add(box(isLeg?.24:.19,isLeg?.8:.68,isLeg?.27:.21,uni,0,isLeg?-.4:-.32,0));
-if(isLeg)pivot.add(box(.26,.16,.42,M(0x2c241c),0,-.82,-.06)); // boot
-else pivot.add(box(.17,.17,.17,M(skin),0,-.7,0)); // hand
+if(isLeg)pivot.add(box(.26,.16,.42,M(0x2c241c),0,-.82,-.06));
+else pivot.add(box(.17,.17,.17,M(skin),0,-.7,0));
 g.add(pivot);limbs[a[0]]=pivot});
 const rifle=new THREE.Group();
 rifle.add(box(.09,.14,.85,M(0x222222,.5),0,0,0));
@@ -95,7 +93,6 @@ rifle.position.set(.48,1.05,-.25);rifle.rotation.x=.5;g.add(rifle);
 g.userData.limbs=limbs;return g}
 const player=soldier(camoT,0xc98d5f);scene.add(player);
 const enemy=soldier(camoT,0xb57a4e);enemy.position.set(0,0,3.4);scene.add(enemy);
-// tank the player can ride
 const tank=new THREE.Group();tank.visible=false;scene.add(tank);
 function buildTank(g){
 const green=M(0x4c5a38,.55),dark=M(0x333d26,.6);
@@ -108,9 +105,8 @@ turret.position.set(0,1.62,.3);turret.castShadow=true;g.add(turret);
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,2.6,12),dark);
 barrel.rotation.x=Math.PI/2;barrel.position.set(0,1.68,-1.6);barrel.castShadow=true;g.add(barrel);
 g.add(box(.7,.1,.7,dark,0,1.97,.3));
-const star=box(.5,.5,.05,M(0xf2c230,.4),0,1.62,1.32);g.add(star)}
+g.add(box(.5,.5,.05,M(0xf2c230,.4),0,1.62,1.32))}
 buildTank(tank);
-// scenery: trees, rocks, houses, lamps
 const scenery=[];
 function add(obj,kind,x,z){obj.position.set(x,0,z);obj.userData.kind=kind;
 scene.add(obj);scenery.push(obj);return obj}
@@ -141,12 +137,10 @@ const obj=kind=='house'?house():kind=='lamp'?lampPost():kind=='rock'?rock():tree
 add(obj,kind,side*(kind=='house'?10.5:kind=='lamp'?5.2:6.5+R()*4),z)}
 </script>
 <script>
-// enemy in black, masked, like your picture
 enemy.traverse(o=>{if(o.material&&o.material.map)o.material=M(0x1c1e24,.9)});
 enemy.add(box(.5,.34,.5,M(0x14161a),0,1.78,0));
-enemy.add(box(.56,.16,.1,M(0x0a0a0a,.3),0,1.92,-.24)); // goggles
-const items=[];let spawnT=1.4,tankSpawnT=25;
-// brick tunnel arches for the foggy road
+enemy.add(box(.56,.16,.1,M(0x0a0a0a,.3),0,1.92,-.24));
+const items=[];let spawnT=1.2,tankSpawnT=22;
 for(let i=0;i<3;i++){const tun=new THREE.Group();
 for(let j=0;j<5;j++){const z=-j*3.2;
 const arch=new THREE.Mesh(new THREE.TorusGeometry(5.6,.55,10,22,Math.PI),
@@ -165,7 +159,7 @@ g.fillText('HALEEM',128,58);
 g.fillStyle='#7a4a22';g.beginPath();g.ellipse(128,150,62,30,0,0,7);g.fill();
 g.fillStyle='#c1272d';g.font='bold 30px Arial';g.fillText('GHAR',128,238)});
 function makeItem(force){
-const types=['wall','net','crate','sand','mine','food','ammo','heart','mine','food','fuel','ammo'];
+const types=['wall','net','crate','sand','mine','food','ammo','heart','mine','food','fuel','ammo','sand','mine'];
 const type=force||types[Math.floor(R()*types.length)];
 const laneX=force=='tank'?0:[-2.3,0,2.3][Math.floor(R()*3)];
 const g=new THREE.Group();g.position.set(laneX,0,-105);
@@ -221,8 +215,8 @@ spout.position.set(.3,1.18,0);spout.rotation.z=-.4;g.add(spout)}
 if(type=='tank')buildTank(g);
 scene.add(g);items.push(g)}
 let state='count',count=3,countT=0,lane=0,px=0,py=0,vy=0,duck=0,health=100;
-let dist=0,food=0,ammo=0,speed=13,time=0,fallT=0,endT=0,shake=0;
-let lives=0,tankT=0,immuneT=0,noteT=0;
+let dist=0,food=0,ammo=0,speed=13,time=0,fallT=0,shake=0;
+let lives=0,tankT=0,immuneT=0,noteT=0,tankHits=0,lastBiome=-1,caughtT=0;
 const TANK_MAX=30,best=+localStorage.getItem('armyBest')||0;
 const msg=document.getElementById('msg'),info=document.getElementById('info'),hp=document.getElementById('hp');
 const fuelWrap=document.getElementById('fuelWrap'),fuelEl=document.getElementById('fuel');
@@ -233,7 +227,7 @@ b.position.set(x,1,z);scene.add(b);setTimeout(()=>scene.remove(b),450)}
 function endGame(kind){
 if(kind=='mine'&&lives>0){lives--;health=60;immuneT=2.5;
 note('💥 موقع استعمال ہوا! باقی: '+lives);return}
-if(state=='over')return;state='over';endT=0;player.userData.kind=kind;
+if(state=='over')return;state='over';
 if(dist>best)localStorage.setItem('armyBest',Math.floor(dist));
 msg.innerHTML=(kind=='mine'?'💥':'😵')+'<small>Distance: '+Math.floor(dist)+'m 🍞 '+food+
 ' 🔫 '+ammo+'<br>Best: '+Math.max(best,Math.floor(dist))+'m</small>'+
@@ -252,6 +246,7 @@ const phases=[[0xf7d9a8,0xeed9b8,0xffe0b0,1.15],
 [0x9db3bd,0xaebfc6,0xd8e2e8,.8],
 [0xf2a65a,0xe8a06a,0xffb36b,1],
 [0xe8a0a8,0xe0a8a0,0xffc0a0,.95]];
+const biomeNames=['🌳 سبز میدان','🌫️ دھند والی سرنگ','🏜️ صحرا','🌇 شام کا شہر'];
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);
 const dt=Math.min(clock.getDelta(),.05);time+=dt;
@@ -259,19 +254,24 @@ if(state=='count'){countT+=dt;if(countT>0.85){countT=0;count--;
 msg.textContent=count>0?count:'GO!';if(count<0){state='run';msg.textContent=''}}}
 if(noteT>0){noteT-=dt;if(noteT<=0&&state=='run')msg.innerHTML=''}
 const running=state=='run';immuneT=Math.max(0,immuneT-dt);
-const biome=Math.floor(time/25)%4,ph=phases[biome];
+const biome=Math.floor(dist/140)%4,ph=phases[biome];
 scene.background.setHex(ph[0]);scene.fog.color.setHex(ph[1]);
 sun.color.setHex(ph[2]);sun.intensity=ph[3];
-scenery.forEach(o=>{o.visible=o.userData.kind!='tunnel'||biome==1});
+scenery.forEach(o=>{const k=o.userData.kind;
+o.visible=k=='tunnel'?biome==1:k=='house'?(biome==0||biome==3):
+k=='lamp'?biome!=2:true});
+ground.material.color.setHex([0xffffff,0x9fb4a8,0xe8c890,0xf0c8b0][biome]);
+scene.fog.near=biome==1?8:25;scene.fog.far=biome==1?55:105;
+if(biome!=lastBiome){lastBiome=biome;if(dist>5)note(biomeNames[biome])}
+if(caughtT>0){caughtT-=dt;if(caughtT<=0)endGame('caught')}
 if(running){speed=13+Math.min(7,time/180*1.4)+(tankT>0?4:0);dist+=speed*dt;
-if(tankT<=0)health-=dt*1.15;
-if(health<=0){health=0;endGame('caught')}
-spawnT-=dt;if(spawnT<=0){makeItem();spawnT=1.5+R()*1.1}
+if(tankT<=0&&caughtT<=0)health-=dt*1.15;
+if(health<=0&&caughtT<=0){health=0;endGame('caught')}
+spawnT-=dt;if(spawnT<=0){makeItem();spawnT=1.05+R()*.8}
 tankSpawnT-=dt;if(tankSpawnT<=0&&tankT<=0){makeItem('tank');tankSpawnT=70}
 if(tankT>0){tankT-=dt;
 if(tankT<=0){tankT=0;tank.visible=false;note('⛽ ایندھن ختم!')}}}
-// world moves toward player
-const move=running?speed*dt:0;
+const move=running&&caughtT<=0?speed*dt:0;
 roadT.offset.y+=move/6.5;grassT.offset.y+=move/4.3;
 scenery.forEach(o=>{o.position.z+=move;
 if(o.position.z>18)o.position.z-=240});
@@ -281,43 +281,50 @@ if(u.lamp)u.lamp.material.color.setHex(Math.sin(time*9)>0?0xff2222:0x660000);
 if(['food','heart','ammo','fuel'].includes(u.type))g.rotation.y+=dt*3;
 const near=Math.abs(g.position.z)<.85&&Math.abs(g.position.x-px)<1.05;
 if(running&&near&&!u.hit){u.hit=true;
-if(u.type=='tank'){tankT=TANK_MAX;tank.visible=true;note('🪖 ٹینک مل گیا!');scene.remove(g);items.splice(i,1);continue}
+if(u.type=='tank'){tankT=TANK_MAX;tankHits=0;tank.visible=true;
+note('🪖 ٹینک مل گیا!');scene.remove(g);items.splice(i,1);continue}
 if(u.type=='food'){food++;health=Math.min(100,health+26);note('🍞 حلیم! +26')}
 else if(u.type=='heart'){health=100;lives++;note('❤️ صحت پوری! موقع +1')}
 else if(u.type=='ammo'){ammo+=30;health=Math.min(100,health+6);note('🔫 گولیاں +30')}
 else if(u.type=='fuel'){if(tankT>0){tankT=Math.min(TANK_MAX,tankT+12);note('⛽ ایندھن +12')}
 else{health=Math.min(100,health+15);note('⛽ ایندھن ملا!')}}
-else if(u.type=='mine'){if(tankT>0){boomFx(px,0,1.6);note('💥 ٹینک نے بچا لیا!')}
-else if(py<.75){boomFx(px,0);shake=.6;if(lives>0)endGame('mine');
-else{health=0;endGame('mine')}}}
+else if(u.type=='mine'){
+if(tankT>0){boomFx(px,0,1.9);shake=.55;tankHits++;
+if(tankHits>=3){tankT=0;tank.visible=false;boomFx(px,0,3);
+health-=30;fallT=.9;note('💥💥 ٹینک تباہ ہو گیا!')}
+else note('💥 سرنگ پھٹی! ٹینک کو '+tankHits+'/3 نقصان')}
+else if(py<.75){boomFx(px,0);shake=.6;health=0;endGame('mine')}}
 else if(u.type=='net'){if(duck<=0&&py<.4){hurt(20);note('🕸️ جال میں پھنسے! نیچے جھکیں')}}
-else if(py<.8&&tankT<=0){hurt(u.type=='sand'?16:20);note('💥 ٹکر! چھلانگ لگائیں')}
-if(['food','heart','ammo','fuel'].includes(u.type)){scene.remove(g);items.splice(i,1);continue}}
+else if(py<.8&&tankT<=0){
+if(u.type=='wall'){health=0;fallT=2;shake=.6;caughtT=.8;
+note('🧱 دیوار سے ٹکرا گیا!')}
+else{hurt(u.type=='sand'?14:20);
+note(u.type=='sand'?'💥 بوریوں سے جھٹکا! اٹھو بھاگو!':'💥 ٹکر! چھلانگ لگائیں')}}
+if(['food','heart','ammo','fuel'].includes(u.type)){
+scene.remove(g);items.splice(i,1);continue}}
 if(g.position.z>14){scene.remove(g);items.splice(i,1)}}
-// player movement
 px+=(lane*2.3-px)*Math.min(1,dt*10);
 if(vy!=0||py>0){py+=vy*dt;vy-=24*dt;if(py<=0){py=0;vy=0}}
 duck=Math.max(0,duck-dt);fallT=Math.max(0,fallT-dt);
-player.position.set(px,py+(tankT>0?2.05:0),0);
+player.position.set(px,py+(tankT>0?.82:0),tankT>0?.3:0);
 player.scale.y=duck>0?.58:1;
 player.rotation.z=(lane*2.3-px)*-.12;
 player.rotation.x=fallT>0?-.7:0;
 player.visible=immuneT<=0||Math.sin(time*18)>0;
 tank.position.set(px,0,0);tank.rotation.z=player.rotation.z*.5;
-const swing=running&&py==0?Math.sin(time*(tankT>0?4:11))*.85:0;
+const swing=running&&py==0&&tankT<=0?Math.sin(time*11)*.85:0;
 const L=player.userData.limbs;
-L.legL.rotation.x=swing;L.legR.rotation.x=-swing;
+L.legL.rotation.x=tankT>0?1.2:swing;L.legR.rotation.x=tankT>0?1.2:-swing;
 L.armL.rotation.x=-swing;L.armR.rotation.x=swing*.7;
-if(py>0){L.legL.rotation.x=.7;L.legR.rotation.x=-.5;L.armL.rotation.x=-2.4;L.armR.rotation.x=-1.6}
-// enemy chases, closer when health is low
-const gap=state=='over'?1.1:2.2+health/100*2.6-(fallT>0?1.2:0);
+if(py>0){L.legL.rotation.x=.7;L.legR.rotation.x=-.5;
+L.armL.rotation.x=-2.4;L.armR.rotation.x=-1.6}
+const gap=state=='over'||caughtT>0?1.1:2.2+health/100*2.6-(fallT>0?1.2:0);
 enemy.position.x+=(px-enemy.position.x)*Math.min(1,dt*3);
 enemy.position.z+=(gap-enemy.position.z)*Math.min(1,dt*2.5);
 enemy.position.y=Math.abs(Math.sin(time*11))*.12;
 const E=enemy.userData.limbs,es=Math.sin(time*11)*.9;
 E.legL.rotation.x=es;E.legR.rotation.x=-es;E.armL.rotation.x=-es;E.armR.rotation.x=es;
-if(state=='over'){endT+=dt;player.rotation.x=-Math.min(1.4,endT*3);
-player.position.y=Math.max(0,player.position.y-dt*2)}
+if(state=='over'){player.rotation.x=-1.35;player.position.y=0}
 shake=Math.max(0,shake-dt);
 camera.position.set(px*.55+(R()-.5)*shake,5.4+(R()-.5)*shake,8.5);
 camera.lookAt(px*.7,1.4,-8);
