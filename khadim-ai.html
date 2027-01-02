@@ -176,18 +176,36 @@ if(sunRaha)return;
 let R=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!R){bolna('حضور، اس براؤزر میں آواز نہیں چلتی، نیچے لکھ کر پوچھیں');return;}
 speechSynthesis.cancel();
-let r=new R();
-r.lang='ur-PK';
 sunRaha=true;
 document.getElementById('txt').textContent='جی حضور، سن رہا ہوں، اب بولیں';
-r.onresult=e=>{sunRaha=false;jawabDo(e.results[0][0].transcript);};
+let r=new R();
+r.lang='ur-PK';
+r.interimResults=true;
+r.continuous=false;
+r.maxAlternatives=1;
+let mila=false;
+r.onresult=e=>{
+let baat='';
+for(let i=0;i<e.results.length;i++)baat+=e.results[i][0].transcript;
+document.getElementById('txt').textContent=baat;
+if(e.results[e.results.length-1].isFinal&&baat.trim()){
+mila=true;sunRaha=false;try{r.stop();}catch(x){}
+jawabDo(baat.trim());
+}
+};
 r.onerror=e=>{
 sunRaha=false;
-if(e.error=='aborted')document.getElementById('txt').textContent='حضور، آواز رک گئی، بٹن ایک بار دبا کر فوراً بولیں، یا نیچے لکھ کر پوچھیں';
+if(e.error=='no-speech')document.getElementById('txt').textContent='حضور، آواز نہیں آئی، بٹن دبا کر ذرا اونچا بولیں';
+else if(e.error=='not-allowed')document.getElementById('txt').textContent='حضور، مائیک کی اجازت بند ہے، ایڈریس بار والے نشان سے Allow کریں';
+else if(e.error=='aborted')document.getElementById('txt').textContent='حضور، آواز رک گئی، بٹن دوبارہ دبائیں';
 else document.getElementById('txt').textContent='غلطی: '+e.error;
 };
-r.onend=()=>{sunRaha=false;};
-try{r.start();}catch(e){sunRaha=false;}
+r.onend=()=>{
+sunRaha=false;
+if(!mila&&document.getElementById('txt').textContent.includes('سن رہا ہوں'))
+document.getElementById('txt').textContent='حضور، کچھ سنائی نہیں دیا، بٹن دوبارہ دبا کر بولیں';
+};
+setTimeout(()=>{try{r.start();}catch(e){sunRaha=false;}},350);
 }
 </script>
 </body>
