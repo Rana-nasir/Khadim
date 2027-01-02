@@ -142,6 +142,7 @@ bolna("حضور، نیا پروگرام اپنے اندر ڈال لیا ہے، �
 }catch(e){bolna("حضور، پروگرام نہیں لکھا گیا: "+e.message);}
 }
 async function dimagh(b){
+  if(b.length>30){mood('');document.getElementById('txt').textContent='حضور، سوچ رہا ہوں...';try{return await aiSePooch(b);}catch(e){return 'حضور، AI سے رابطہ نہیں ہو رہا: '+e.message;}}
 for(let h of hukum){if(b.includes(h.lafz)){mood('khush');return await h.kaam(b);}}
 for(let k in seekha){if(b.includes(k)){mood('khush');return seekha[k];}}
 if(b.includes('نیا پروگرام')){mood('khush');setTimeout(nayaProgram,1200);return 'جی حضور، نیا پروگرام لکھنے سے پہلے آپ سے پوچھ رہا ہوں';}
