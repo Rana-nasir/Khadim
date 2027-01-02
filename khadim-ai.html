@@ -183,10 +183,11 @@ r.lang='ur-PK';
 r.interimResults=true;
 r.continuous=false;
 r.maxAlternatives=1;
-let mila=false;
+let mila=false,akhri='';
 r.onresult=e=>{
 let baat='';
 for(let i=0;i<e.results.length;i++)baat+=e.results[i][0].transcript;
+akhri=baat;
 document.getElementById('txt').textContent=baat;
 if(e.results[e.results.length-1].isFinal&&baat.trim()){
 mila=true;sunRaha=false;try{r.stop();}catch(x){}
@@ -202,8 +203,8 @@ else document.getElementById('txt').textContent='غلطی: '+e.error;
 };
 r.onend=()=>{
 sunRaha=false;
-if(!mila&&document.getElementById('txt').textContent.includes('سن رہا ہوں'))
-document.getElementById('txt').textContent='حضور، کچھ سنائی نہیں دیا، بٹن دوبارہ دبا کر بولیں';
+if(!mila&&akhri.trim()){mila=true;jawabDo(akhri.trim());return;}
+if(!mila)document.getElementById('txt').textContent='حضور، کچھ سنائی نہیں دیا، بٹن دوبارہ دبا کر بولیں';
 };
 setTimeout(()=>{try{r.start();}catch(e){sunRaha=false;}},350);
 }
