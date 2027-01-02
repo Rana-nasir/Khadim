@@ -1,19 +1,23 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8">
+<html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Army Training</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
 body{overflow:hidden;background:#000;touch-action:none}
 #hud{position:fixed;top:0;left:0;right:0;padding:10px;color:#fff;text-shadow:2px 2px 4px #000;z-index:5;font-weight:bold}
 #bar{width:55%;height:16px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:8px;overflow:hidden}
 #hp{height:100%;width:100%;background:linear-gradient(90deg,#e33,#7e3)}
 #info{margin-top:6px;font-size:18px}
+#fuelWrap{position:fixed;left:12px;right:12px;bottom:14px;z-index:5;color:#fff;font-weight:bold;text-shadow:2px 2px 4px #000;display:none}
+#fuelBar{height:18px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:9px;overflow:hidden;margin-top:4px}
+#fuel{height:100%;width:100%;background:linear-gradient(90deg,#e33,#f90,#fc3)}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:76px;font-weight:900;text-shadow:4px 4px 8px #000;z-index:6;text-align:center;pointer-events:none}
 #msg small{font-size:22px}
 button{font-size:24px;padding:12px 34px;border:0;border-radius:12px;background:#4a7c2f;color:#fff;font-weight:bold;margin-top:18px;pointer-events:auto}
 </style></head><body>
 <div id="hud"><div id="bar"><div id="hp"></div></div><div id="info"></div></div>
+<div id="fuelWrap">⛽ ٹینک کا ایندھن<div id="fuelBar"><div id="fuel"></div></div></div>
 <div id="msg">3</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -21,270 +25,295 @@ const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xa8c4d8,30,105);
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(ren.domElement);
 const sun=new THREE.DirectionalLight(0xfff0d8,1.2);sun.position.set(18,30,12);sun.castShadow=true;
 sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;
 sun.shadow.mapSize.set(2048,2048);scene.add(sun);scene.add(new THREE.HemisphereLight(0xcfe6f5,0x4a5a3a,.65));
-
-function tex(draw,w=256,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+function tex(d){const c=document.createElement('canvas');c.width=c.height=256;d(c.getContext('2d'));
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
-const grassT=tex((g,w,h)=>{g.fillStyle='#55763c';g.fillRect(0,0,w,h);
-for(let i=0;i<260;i++){g.fillStyle=['#4a6a34','#628548','#6d8a4a','#7a8a52'][i%4];
-g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,14+Math.random()*30,8+Math.random()*18,Math.random()*3,0,7);g.fill()}
-for(let i=0;i<6000;i++){g.fillStyle=['#5d8142','#476631','#6f9450'][i%3];g.fillRect(Math.random()*w,Math.random()*h,2,5)}});
+const R=Math.random;
+const grassT=tex(g=>{g.fillStyle='#4d6c36';g.fillRect(0,0,256,256);
+for(let i=0;i<260;i++){g.fillStyle=['#425f2e','#587a3e','#617f42','#6d7f4a'][i%4];
+g.beginPath();g.ellipse(R()*256,R()*256,14+R()*30,8+R()*18,R()*3,0,7);g.fill()}
+for(let i=0;i<6000;i++){g.fillStyle=['#54763c','#3f5c2b','#648648'][i%3];g.fillRect(R()*256,R()*256,2,5)}});
 grassT.repeat.set(16,32);
-const dirtT=tex((g,w,h)=>{g.fillStyle='#8f7150';g.fillRect(0,0,w,h);
+const dirtT=tex(g=>{g.fillStyle='#8f7150';g.fillRect(0,0,256,256);
 for(let i=0;i<200;i++){g.fillStyle=['#826647','#9d7f5c','#775c3e'][i%3];
-g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,12+Math.random()*26,7+Math.random()*14,Math.random()*3,0,7);g.fill()}
-for(let i=0;i<2500;i++){g.fillStyle=['#7a5f40','#a3875f','#6b5136'][i%3];g.beginPath();g.arc(Math.random()*w,Math.random()*h,Math.random()*3.5+1,0,7);g.fill()}
-g.fillStyle='rgba(62,47,32,.5)';g.fillRect(40,0,40,h);g.fillRect(176,0,40,h)});
+g.beginPath();g.ellipse(R()*256,R()*256,12+R()*26,7+R()*14,R()*3,0,7);g.fill()}
+for(let i=0;i<2500;i++){g.fillStyle=['#7a5f40','#a3875f','#6b5136'][i%3];
+g.beginPath();g.arc(R()*256,R()*256,R()*3.5+1,0,7);g.fill()}
+g.fillStyle='rgba(62,47,32,.5)';g.fillRect(40,0,40,256);g.fillRect(176,0,40,256)});
 dirtT.repeat.set(1,34);
-const brickT=tex((g,w,h)=>{g.fillStyle='#9a938a';g.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=0;x<4;x++){g.fillStyle=['#a34a38','#93402f','#b35640'][(x+y)%3];g.fillRect(x*64+(y%2)*32-32,y*32+2,60,28)}});
-const camoT=tex((g,w,h)=>{g.fillStyle='#5a6b3f';g.fillRect(0,0,w,h);['#42512c','#75855a','#333f22','#8a7a4d'].forEach(c=>{g.fillStyle=c;for(let i=0;i<35;i++){g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,18+Math.random()*28,10+Math.random()*16,Math.random()*3,0,7);g.fill()}})});
+const brickT=tex(g=>{g.fillStyle='#9a938a';g.fillRect(0,0,256,256);
+for(let y=0;y<8;y++)for(let x=0;x<4;x++){g.fillStyle=['#a34a38','#93402f','#b35640'][(x+y)%3];
+g.fillRect(x*64+(y%2)*32-32,y*32+2,60,28)}});
+const camoT=tex(g=>{g.fillStyle='#43522e';g.fillRect(0,0,256,256);
+['#2f3d1f','#57683e','#232e16','#6e6038'].forEach(c=>{g.fillStyle=c;
+for(let i=0;i<35;i++){g.beginPath();g.ellipse(R()*256,R()*256,18+R()*28,10+R()*16,R()*3,0,7);g.fill()}})});
 const M=(c,r=.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const groundMat=new THREE.MeshStandardMaterial({map:grassT,roughness:1});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(170,240),groundMat);
 ground.rotation.x=-Math.PI/2;ground.position.z=-90;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(8.4,240),new THREE.MeshStandardMaterial({map:dirtT,roughness:1}));
 road.rotation.x=-Math.PI/2;road.position.set(0,.02,-90);road.receiveShadow=true;scene.add(road);
-
-function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
-function soldier(enemy){
- const g=new THREE.Group(),uni=new THREE.MeshStandardMaterial({map:camoT,roughness:.95});
- const skin=M(enemy?0x8a5a3b:0xc98d64,.7),dark=M(0x2c2c26);
- g.add(box(.62,.78,.34,uni,0,1.25,0));
- g.add(box(.5,.62,.22,M(enemy?0x333333:0x4c5c33),0,1.28,.3));
- const head=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),skin);head.position.y=1.92;head.castShadow=true;g.add(head);
- const helm=new THREE.Mesh(new THREE.SphereGeometry(.29,20,12,0,Math.PI*2,0,Math.PI*.55),M(enemy?0x222222:0x46543a));
- helm.position.y=1.98;helm.castShadow=true;g.add(helm);
- const limbs={};
- [['armL',-.42,1.55],['armR',.42,1.55],['legL',-.19,.9],['legR',.19,.9]].forEach(([n,x,y])=>{
-  const p=new THREE.Group();p.position.set(x,y,0);
-  p.add(box(n[0]=='a'?.17:.22,n[0]=='a'?.68:.88,n[0]=='a'?.17:.24,uni,0,n[0]=='a'?-.3:-.42,0));
-  if(n[0]=='l')p.add(box(.24,.14,.42,dark,0,-.86,-.08));
-  else p.add(box(.16,.16,.16,skin,0,-.68,0));
-  g.add(p);limbs[n]=p});
- const gun=box(.09,.14,.85,dark,.35,1.25,-.25);gun.rotation.x=.25;g.add(gun);
- g.userData=limbs;g.scale.setScalar(1.15);return g}
+function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
+function soldier(en){const g=new THREE.Group(),uni=new THREE.MeshStandardMaterial({map:camoT,roughness:.95});
+const skin=M(en?0x8a5a3b:0xc98d64,.7),dark=M(0x2c2c26);
+g.add(box(.62,.78,.34,uni,0,1.25,0));g.add(box(.5,.62,.22,M(en?0x333333:0x3d4c2a),0,1.28,.3));
+const head=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),skin);head.position.y=1.92;head.castShadow=true;g.add(head);
+const helm=new THREE.Mesh(new THREE.SphereGeometry(.29,20,12,0,Math.PI*2,0,Math.PI*.55),M(en?0x222222:0x39472c));
+helm.position.y=1.98;helm.castShadow=true;g.add(helm);
+const L={};[['armL',-.42,1.55],['armR',.42,1.55],['legL',-.19,.9],['legR',.19,.9]].forEach(([n,x,y])=>{
+const p=new THREE.Group();p.position.set(x,y,0);const a=n[0]=='a';
+p.add(box(a?.17:.22,a?.68:.88,a?.17:.24,uni,0,a?-.3:-.42,0));
+p.add(a?box(.16,.16,.16,skin,0,-.68,0):box(.24,.14,.42,dark,0,-.86,-.08));g.add(p);L[n]=p});
+const gun=box(.09,.14,.85,dark,.35,1.25,-.25);gun.rotation.x=.25;g.add(gun);
+g.userData=L;g.scale.setScalar(1.15);return g}
 const player=soldier(false);scene.add(player);
-const enemy=soldier(true);enemy.scale.setScalar(1.02);enemy.position.set(0,0,4.8);scene.add(enemy);
-
-// ---- tank the soldier rides ----
-const tank=new THREE.Group();
-(function(){const body=M(0x4c5c33,.7),dark=M(0x2e3626,.8);
- tank.add(box(2.1,.75,3.6,body,0,.85,0));
- tank.add(box(2.3,.35,3.9,dark,0,.42,0)); // tracks base
- [-1.02,1.02].forEach(x=>{for(let i=0;i<5;i++){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,14),dark);
-   w.rotation.z=Math.PI/2;w.position.set(x,.36,-1.55+i*.78);w.castShadow=true;tank.add(w)}});
- const turret=box(1.35,.55,1.7,body,0,1.5,.25);tank.add(turret);
- const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,2.4,12),dark);
- barrel.rotation.x=Math.PI/2-.06;barrel.position.set(0,1.58,-1.7);barrel.castShadow=true;tank.add(barrel);
- tank.add(box(.7,.3,.7,dark,0,1.9,.45)); // hatch rim
- tank.visible=false;scene.add(tank)})();
-
+const enemy=soldier(true);enemy.scale.setScalar(1.02);enemy.position.set(1.2,0,5.9);scene.add(enemy);
+function buildTank(g){const body=new THREE.MeshStandardMaterial({map:camoT,roughness:.6}),dark=M(0x20261b,.85);
+g.add(box(1.9,.7,3.7,body,0,.95,0));
+[-1.02,1.02].forEach(x=>{g.add(box(.52,.74,4.05,dark,x,.42,0));
+for(let i=0;i<5;i++){const w=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.56,14),M(0x39422f,.7));
+w.rotation.z=Math.PI/2;w.position.set(x,.38,-1.6+i*.8);w.castShadow=true;g.add(w)}});
+g.add(box(1.4,.55,1.8,body,0,1.55,.3));
+const b=new THREE.Mesh(new THREE.CylinderGeometry(.1,.14,2.8,12),dark);
+b.rotation.x=Math.PI/2-.05;b.position.set(0,1.62,-1.85);b.castShadow=true;g.add(b);
+g.add(box(.8,.22,.8,dark,0,1.9,.5));return g}
+const tank=buildTank(new THREE.Group());tank.visible=false;scene.add(tank);
+const dust=[];
+for(let i=0;i<24;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.32,8,6),
+new THREE.MeshStandardMaterial({color:0xcbb894,transparent:true,opacity:0}));
+scene.add(d);dust.push({m:d,life:0})}
+let dustT=0;
 const scenery=[];
-function tree(x,z,s=1){const g=new THREE.Group();
- const tr=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,2.4*s,8),M(0x5d4128));tr.position.y=1.2*s;tr.castShadow=true;g.add(tr);
- const crown=new THREE.Group();crown.position.y=2.3*s;
- for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.SphereGeometry((1.15-i*.1)*s,12,10),M([0x3d6b30,0x4a7a38,0x335c28,0x557f3c][i%4]));
- c.position.set((Math.random()-.5)*1.1,i*.5*s,(Math.random()-.5)*1.1);c.castShadow=true;crown.add(c)}
- g.add(crown);g.position.set(x,0,z);g.userData={kind:'tree',crown,ph:Math.random()*7};scene.add(g);scenery.push(g)}
+function tree(x,z,s){const g=new THREE.Group();
+const tr=new THREE.Mesh(new THREE.CylinderGeometry(.15*s,.3*s,2.6*s,8),M(0x4f3620));
+tr.position.y=1.3*s;tr.castShadow=true;g.add(tr);
+const crown=new THREE.Group();crown.position.y=2.5*s;
+for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry((1.05-i*.07)*s,11,9),
+M([0x2e5527,0x38602d,0x264a21,0x426b33][i%4]));
+c.position.set((R()-.5)*1.3,i*.46*s,(R()-.5)*1.3);c.scale.y=.82;c.castShadow=true;crown.add(c)}
+g.add(crown);g.position.set(x,0,z);g.userData={kind:'tree',crown,ph:R()*7};scene.add(g);scenery.push(g)}
 function bush(x,z){const g=new THREE.Group();
- for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.45+Math.random()*.3,10,8),M([0x3d6b30,0x4a7a38,0x557f3c][i%3]));
- c.position.set((Math.random()-.5)*.8,.4,(Math.random()-.5)*.8);c.castShadow=true;g.add(c)}
- for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:[0xffdd55,0xff88aa,0xffffff][i%3]}));
- f.position.set((Math.random()-.5)*1.1,.65+Math.random()*.3,(Math.random()-.5)*1.1);g.add(f)}
- g.position.set(x,0,z);g.userData={kind:'bush',crown:g,ph:Math.random()*7};scene.add(g);scenery.push(g)}
+for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.45+R()*.3,10,8),M([0x2e5527,0x38602d,0x426b33][i%3]));
+c.position.set((R()-.5)*.8,.4,(R()-.5)*.8);c.castShadow=true;g.add(c)}
+for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),
+new THREE.MeshBasicMaterial({color:[0xffdd55,0xff88aa,0xffffff][i%3]}));
+f.position.set((R()-.5)*1.1,.65+R()*.3,(R()-.5)*1.1);g.add(f)}
+g.position.set(x,0,z);g.userData={kind:'bush',crown:g,ph:R()*7};scene.add(g);scenery.push(g)}
 function house(x,z){const g=new THREE.Group();
- g.add(box(4.2,2.7,3.8,M([0xd8c39a,0xcbb59a,0xe0d0ae][Math.floor(Math.random()*3)]),0,1.35,0));
- const roof=new THREE.Mesh(new THREE.ConeGeometry(3.6,1.6,4),M(0x8a4433));roof.position.y=3.5;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
- g.add(box(.85,1.6,.1,M(0x5d4128),0,.8,x<0?1.95:-1.95));
- g.add(box(.8,.8,.1,M(0x33424e),1.1,1.7,x<0?1.95:-1.95));
- g.position.set(x,0,z);g.userData={kind:'house'};scene.add(g);scenery.push(g)}
+g.add(box(4.2,2.7,3.8,M([0xd8c39a,0xcbb59a,0xe0d0ae][Math.floor(R()*3)]),0,1.35,0));
+const roof=new THREE.Mesh(new THREE.ConeGeometry(3.6,1.6,4),M(0x8a4433));
+roof.position.y=3.5;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+g.add(box(.85,1.6,.1,M(0x5d4128),0,.8,x<0?1.95:-1.95));
+g.add(box(.8,.8,.1,M(0x33424e),1.1,1.7,x<0?1.95:-1.95));
+g.position.set(x,0,z);g.userData={kind:'house'};scene.add(g);scenery.push(g)}
 function tower(x,z){const g=new THREE.Group();
- [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(box(.22,5,.22,M(0x6b4f33),a*.9,2.5,b*.9)));
- g.add(box(2.6,.25,2.6,M(0x7a5a3a),0,5,0));g.add(box(2.2,1.1,2.2,M(0x5a6b3f),0,5.7,0));
- const roof=new THREE.Mesh(new THREE.ConeGeometry(2.2,1.1,4),M(0x4c5c33));roof.position.y=6.8;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
- g.position.set(x,0,z);g.userData={kind:'house'};scene.add(g);scenery.push(g)}
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(box(.22,5,.22,M(0x6b4f33),a*.9,2.5,b*.9)));
+g.add(box(2.6,.25,2.6,M(0x7a5a3a),0,5,0));g.add(box(2.2,1.1,2.2,M(0x4c5c33),0,5.7,0));
+const roof=new THREE.Mesh(new THREE.ConeGeometry(2.2,1.1,4),M(0x3d4c2a));
+roof.position.y=6.8;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+g.position.set(x,0,z);g.userData={kind:'house'};scene.add(g);scenery.push(g)}
 function rock(x,z,s){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),M(0x7d7a72,1));
- m.position.set(x,s*.55,z);m.rotation.set(x,z,x+z);m.castShadow=true;m.userData={kind:'rock'};scene.add(m);scenery.push(m)}
-function cactus(x,z){const g=new THREE.Group(),m=M(0x4a7a44);
- const t=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,2.4,10),m);t.position.y=1.2;t.castShadow=true;g.add(t);
- [[-.55,1.5],[.55,1.8]].forEach(([a,y])=>{const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1,8),m);
- arm.position.set(a,y,0);arm.castShadow=true;g.add(arm)});
- g.position.set(x,0,z);g.userData={kind:'cactus'};scene.add(g);scenery.push(g)}
-for(let i=0;i<52;i++){const z=-i*4.6-Math.random()*3,side=i%2?1:-1;
- tree(side*(6.8+Math.random()*9),z,.9+Math.random()*.9);
- bush(-side*(5.2+Math.random()*2.5),z-1.5);
- cactus(-side*(7+Math.random()*7),z-2);
- if(i%4==0)house(side*11.5,z-2); if(i%9==0)tower(-side*10,z-4);
- if(i%3==0)rock(-side*(5.8+Math.random()*5),z-1,.5+Math.random());
- rock(side*4.7,z-2.3,.28)}
+m.position.set(x,s*.55,z);m.rotation.set(x,z,x+z);m.castShadow=true;
+m.userData={kind:'rock'};scene.add(m);scenery.push(m)}
+function cactus(x,z){const g=new THREE.Group(),m=M(0x3d6b38);
+const t=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,2.4,10),m);t.position.y=1.2;t.castShadow=true;g.add(t);
+[[-.55,1.5],[.55,1.8]].forEach(([a,y])=>{const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1,8),m);
+arm.position.set(a,y,0);arm.castShadow=true;g.add(arm)});
+g.position.set(x,0,z);g.userData={kind:'cactus'};scene.add(g);scenery.push(g)}
+for(let i=0;i<52;i++){const z=-i*4.6-R()*3,side=i%2?1:-1;
+tree(side*(6.8+R()*9),z,.9+R()*.9);bush(-side*(5.2+R()*2.5),z-1.5);
+cactus(-side*(7+R()*7),z-2);
+if(i%4==0)house(side*11.5,z-2);if(i%9==0)tower(-side*10,z-4);
+if(i%3==0)rock(-side*(5.8+R()*5),z-1,.5+R());rock(side*4.7,z-2.3,.28)}
 const mountains=[];
-for(let i=0;i<9;i++){const h=20+Math.random()*15;
- const m=new THREE.Mesh(new THREE.ConeGeometry(22+Math.random()*14,h,6),M(0x6d7d8c,1));
- m.position.set((i%2?1:-1)*(36+Math.random()*24),h/2-2,-60-i*22);scene.add(m);mountains.push(m);
- const snow=new THREE.Mesh(new THREE.ConeGeometry(6.5,6.5,6),M(0xf4f7fa));snow.position.set(m.position.x,h-4.5,m.position.z);scene.add(snow);mountains.push(snow)}
+for(let i=0;i<9;i++){const h=20+R()*15;
+const m=new THREE.Mesh(new THREE.ConeGeometry(22+R()*14,h,6),M(0x6d7d8c,1));
+m.position.set((i%2?1:-1)*(36+R()*24),h/2-2,-60-i*22);scene.add(m);mountains.push(m);
+const snow=new THREE.Mesh(new THREE.ConeGeometry(6.5,6.5,6),M(0xf4f7fa));
+snow.position.set(m.position.x,h-4.5,m.position.z);scene.add(snow);mountains.push(snow)}
 const clouds=[];
-for(let i=0;i<16;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(2+Math.random()*2,10,8),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.8}));
- s.position.set(j*2.6-4,Math.random(),Math.random()*2);s.scale.y=.42;g.add(s)}
- g.position.set((Math.random()-.5)*95,25+Math.random()*10,-Math.random()*150);scene.add(g);clouds.push(g)}
+for(let i=0;i<16;i++){const g=new THREE.Group();
+for(let j=0;j<4;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(2+R()*2,10,8),
+new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.8}));
+s.position.set(j*2.6-4,R(),R()*2);s.scale.y=.42;g.add(s)}
+g.position.set((R()-.5)*95,25+R()*10,-R()*150);scene.add(g);clouds.push(g)}
 const moon=new THREE.Mesh(new THREE.SphereGeometry(3,20,16),new THREE.MeshBasicMaterial({color:0xf5f0d8}));
 moon.position.set(28,34,-120);scene.add(moon);
 const starGeo=new THREE.BufferGeometry(),sp=[];
-for(let i=0;i<700;i++)sp.push((Math.random()-.5)*240,25+Math.random()*70,-60-Math.random()*120);
+for(let i=0;i<700;i++)sp.push((R()-.5)*240,25+R()*70,-60-R()*120);
 starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.35,transparent:true,opacity:0}));scene.add(stars);
-
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.35,transparent:true,opacity:0}));
+scene.add(stars);
 const birds=[];
 for(let i=0;i<9;i++){const b=new THREE.Group(),mat=M(0x222831);
- const w1=box(.95,.05,.28,mat,-.5,0,0),w2=box(.95,.05,.28,mat,.5,0,0);b.add(w1,w2);
- b.userData={w1,w2};b.position.set(-50+i*2.2,17+Math.abs(i-4)*.7,-55-i*1.4);scene.add(b);birds.push(b)}
-
-const items=[];let spawnT=1.4,tankSpawnT=30;
+const w1=box(.95,.05,.28,mat,-.5,0,0),w2=box(.95,.05,.28,mat,.5,0,0);b.add(w1,w2);
+b.userData={w1,w2};b.position.set(-50+i*2.2,17+Math.abs(i-4)*.7,-55-i*1.4);scene.add(b);birds.push(b)}
+// ===== پہلا حصہ ختم، دوسرا اس کے بعد لگے گا =====
+</script>
+<script>
+const items=[];let spawnT=1.4,tankSpawnT=25;
 function makeItem(force){
- const types=['wall','net','crate','sand','mine','food','ammo','wall','mine','food','fuel','ammo'];
- const type=force||types[Math.floor(Math.random()*types.length)],laneX=force=='tank'?0:[-2.3,0,2.3][Math.floor(Math.random()*3)];
- const g=new THREE.Group();g.position.set(laneX,0,-105);g.userData={type,laneX,hit:false};
- if(type=='wall')g.add(box(2.15,1.05,.45,new THREE.MeshStandardMaterial({map:brickT}),0,.52,0));
- if(type=='crate'){g.add(box(1.5,1.5,1.5,M(0x8a6b3d),0,.75,0));g.add(box(1.6,.16,1.6,M(0x6e5430),0,1.5,0))}
- if(type=='sand')for(let r=0;r<3;r++)for(let i=0;i<3-r;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),M(0xb39b6d));
-   s.scale.set(1.25,.55,.8);s.position.set((i-(2-r)/2)*.85,.22+r*.38,0);s.castShadow=true;g.add(s)}
- if(type=='net'){g.add(box(.12,1.9,.12,M(0x555555),-1.05,.95,0));g.add(box(.12,1.9,.12,M(0x555555),1.05,.95,0));
-   const n=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1),new THREE.MeshStandardMaterial({color:0x3d5a2a,side:THREE.DoubleSide,transparent:true,opacity:.78}));
-   n.position.y=1.42;g.add(n)}
- if(type=='mine'){const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.58,.24,18),M(0x3a3f35,.6));m.position.y=.11;m.castShadow=true;g.add(m);
-   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xff2222}));
-   lamp.position.y=.29;g.add(lamp);g.userData.lamp=lamp}
- if(type=='food'){g.add(box(.85,.56,.6,M(0xc23b2e),0,.72,0));g.add(box(.87,.18,.62,M(0xffffff),0,.72,0));
-   g.add(box(.18,.48,.62,M(0xffffff),0,.72,0))}
- if(type=='ammo'){g.add(box(.95,.56,.6,M(0x4c5c33),0,.62,0));for(let i=0;i<3;i++)g.add(box(.12,.48,.12,M(0xd9a441),-.27+i*.27,1.12,0))}
- if(type=='fuel'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.95,14),M(0xd97c26,.6));
-   c.position.y=.62;c.castShadow=true;g.add(c);g.add(box(.5,.16,.5,M(0x333333),0,1.16,0))}
- if(type=='tank'){const body=M(0x4c5c33,.7),dark=M(0x2e3626,.8);
-   g.add(box(2.1,.75,3.6,body,0,.85,0));g.add(box(2.3,.35,3.9,dark,0,.42,0));
-   g.add(box(1.35,.55,1.7,body,0,1.5,.25));
-   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,2.4,12),dark);
-   barrel.rotation.x=Math.PI/2-.06;barrel.position.set(0,1.58,-1.7);barrel.castShadow=true;g.add(barrel)}
- scene.add(g);items.push(g)}
-
-let state='count',count=3,countT=0,lane=0,px=0,py=0,vy=0,duck=0,health=100,dist=0,food=0,ammo=0,speed=13,time=0,fallT=0,endT=0,shake=0;
+const types=['wall','net','crate','sand','mine','food','ammo','wall','mine','food','fuel','ammo'];
+const type=force||types[Math.floor(R()*types.length)];
+const laneX=force=='tank'?0:[-2.3,0,2.3][Math.floor(R()*3)];
+const g=new THREE.Group();g.position.set(laneX,0,-105);g.userData={type,laneX,hit:false};
+if(type=='wall')g.add(box(2.15,1.05,.45,new THREE.MeshStandardMaterial({map:brickT}),0,.52,0));
+if(type=='crate'){g.add(box(1.5,1.5,1.5,M(0x8a6b3d),0,.75,0));g.add(box(1.6,.16,1.6,M(0x6e5430),0,1.5,0))}
+if(type=='sand')for(let r=0;r<3;r++)for(let i=0;i<3-r;i++){
+const s=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),M(0xb39b6d));
+s.scale.set(1.25,.55,.8);s.position.set((i-(2-r)/2)*.85,.22+r*.38,0);s.castShadow=true;g.add(s)}
+if(type=='net'){g.add(box(.12,1.9,.12,M(0x555555),-1.05,.95,0));g.add(box(.12,1.9,.12,M(0x555555),1.05,.95,0));
+const n=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1),
+new THREE.MeshStandardMaterial({color:0x3d5a2a,side:THREE.DoubleSide,transparent:true,opacity:.78}));
+n.position.y=1.42;g.add(n)}
+if(type=='mine'){const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.58,.24,18),M(0x3a3f35,.6));
+m.position.y=.11;m.castShadow=true;g.add(m);
+const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xff2222}));
+lamp.position.y=.29;g.add(lamp);g.userData.lamp=lamp}
+if(type=='food'){g.add(box(.85,.56,.6,M(0xc23b2e),0,.72,0));
+g.add(box(.87,.18,.62,M(0xffffff),0,.72,0));g.add(box(.18,.48,.62,M(0xffffff),0,.72,0))}
+if(type=='ammo'){g.add(box(.95,.56,.6,M(0x4c5c33),0,.62,0));
+for(let i=0;i<3;i++)g.add(box(.12,.48,.12,M(0xd9a441),-.27+i*.27,1.12,0))}
+if(type=='fuel'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.95,14),M(0xd97c26,.6));
+c.position.y=.62;c.castShadow=true;g.add(c);g.add(box(.5,.16,.5,M(0x333333),0,1.16,0))}
+if(type=='tank')buildTank(g);
+scene.add(g);items.push(g)}
+let state='count',count=3,countT=0,lane=0,px=0,py=0,vy=0,duck=0,health=100;
+let dist=0,food=0,ammo=0,speed=13,time=0,fallT=0,endT=0,shake=0;
 let lives=0,tankT=0,immuneT=0,noteT=0;
+const TANK_MAX=30;
 const best=+localStorage.getItem('armyBest')||0;
 const msg=document.getElementById('msg'),info=document.getElementById('info'),hp=document.getElementById('hp');
+const fuelWrap=document.getElementById('fuelWrap'),fuelEl=document.getElementById('fuel');
 function note(t){msg.innerHTML='<small style="font-size:34px">'+t+'</small>';noteT=1.6}
 function boomFx(x,z,s=2.3){const b=new THREE.Mesh(new THREE.SphereGeometry(s,16,12),
- new THREE.MeshBasicMaterial({color:0xff7722,transparent:true,opacity:.92}));
- b.position.set(x,1,z);scene.add(b);setTimeout(()=>scene.remove(b),450)}
+new THREE.MeshBasicMaterial({color:0xff7722,transparent:true,opacity:.92}));
+b.position.set(x,1,z);scene.add(b);setTimeout(()=>scene.remove(b),450)}
 function endGame(kind){
- if(kind=='mine'&&lives>0){lives--;health=60;immuneT=2.5;note('💥 موقع استعمال ہوا! باقی موقع: '+lives);return}
- if(state=='over')return;state='over';endT=0;player.userData.kind=kind;
- if(dist>best)localStorage.setItem('armyBest',Math.floor(dist));
- msg.innerHTML=(kind=='mine'?'💥':'😵')+'<small>Distance: '+Math.floor(dist)+'m &nbsp; 🍞 '+food+' &nbsp; 🔫 '+ammo+'<br>Best: '+Math.max(best,Math.floor(dist))+'m</small><button onclick="location.reload()">▶ Play Again</button>'}
-function hurt(n){if(immuneT>0||tankT>0)return;health-=n;fallT=.75;shake=.35;if(health<=0){health=0;endGame('caught')}}
+if(kind=='mine'&&lives>0){lives--;health=60;immuneT=2.5;note('💥 موقع استعمال ہوا! باقی: '+lives);return}
+if(state=='over')return;state='over';endT=0;player.userData.kind=kind;
+if(dist>best)localStorage.setItem('armyBest',Math.floor(dist));
+msg.innerHTML=(kind=='mine'?'💥':'😵')+'<small>Distance: '+Math.floor(dist)+'m 🍞 '+food+' 🔫 '+ammo+
+'<br>Best: '+Math.max(best,Math.floor(dist))+'m</small><button onclick="location.reload()">▶ Play Again</button>'}
+function hurt(n){if(immuneT>0||tankT>0)return;health-=n;fallT=.75;shake=.35;
+if(health<=0){health=0;endGame('caught')}}
 let tx=0,ty=0;
 addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});
 addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
- if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>25)lane=Math.max(-1,Math.min(1,lane+(dx>0?1:-1)));
- else if(dy<-25&&py==0&&tankT<=0)vy=8.6; else if(dy>25)duck=.65});
-addEventListener('keydown',e=>{if(e.key=='ArrowLeft')lane=Math.max(-1,lane-1);if(e.key=='ArrowRight')lane=Math.min(1,lane+1);
- if(e.key=='ArrowUp'&&py==0&&tankT<=0)vy=8.6;if(e.key=='ArrowDown')duck=.65});
-
+if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>25)lane=Math.max(-1,Math.min(1,lane+(dx>0?1:-1)));
+else if(dy<-25&&py==0&&tankT<=0)vy=8.6;else if(dy>25)duck=.65});
+addEventListener('keydown',e=>{if(e.key=='ArrowLeft')lane=Math.max(-1,lane-1);
+if(e.key=='ArrowRight')lane=Math.min(1,lane+1);
+if(e.key=='ArrowUp'&&py==0&&tankT<=0)vy=8.6;if(e.key=='ArrowDown')duck=.65});
 const phases=[[0x9fd0ee,0xa8cfe8,0xfff2d8,1.1,0xffffff,0],[0x63b3ed,0x87b5d9,0xffffff,1.3,0xffffff,0],
- [0xf2a65a,0xe8a06a,0xffb36b,.95,0xffd9b0,0],[0x101a33,0x16233f,0x8fb4ff,.35,0x7788aa,1]];
+[0xf2a65a,0xe8a06a,0xffb36b,.95,0xffd9b0,0],[0x101a33,0x16233f,0x8fb4ff,.35,0x7788aa,1]];
 const biomeTint=[0xffffff,0xcfe0cc,0xffe2b8,0xe8c98f];
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);time+=dt;
- if(state=='count'){countT+=dt;if(countT>0.85){countT=0;count--;msg.textContent=count>0?count:'GO!';
-   if(count<0){state='run';msg.textContent=''}}}
- if(noteT>0){noteT-=dt;if(noteT<=0&&state=='run')msg.innerHTML=''}
- const running=state=='run';
- immuneT=Math.max(0,immuneT-dt);
- if(running){speed=13+Math.min(7,time/180*1.4)+(tankT>0?4:0);dist+=speed*dt;
-   if(tankT<=0)health-=dt*1.15;
-   if(health<=0){health=0;endGame('caught')}
-   spawnT-=dt;if(spawnT<=0){makeItem();spawnT=1.5+Math.random()*1.1}
-   tankSpawnT-=dt;if(tankSpawnT<=0&&tankT<=0){makeItem('tank');tankSpawnT=75}
-   if(tankT>0){tankT-=dt;if(tankT<=0){tank.visible=false;note('⛽ ایندھن ختم، پیدل چلو!')}}}
- px+=(lane*2.3-px)*Math.min(1,dt*9);
- if(vy||py>0){py+=vy*dt;vy-=23*dt;if(py<=0){py=0;vy=0}}
- duck=Math.max(0,duck-dt);fallT=Math.max(0,fallT-dt);shake=Math.max(0,shake-dt);
- const inTank=tankT>0;
- tank.visible=inTank;tank.position.set(px,Math.sin(time*22)*.03,0);tank.rotation.z=(lane*2.3-px)*-.06;
- player.position.set(px,inTank?1.55:py,inTank?.45:0);
- player.rotation.x=fallT>0?-Math.sin(fallT/.75*Math.PI)*1.25:(duck>0&&!inTank?.55:0);
- player.scale.y=1.15*(duck>0&&!inTank?.68:1);
- player.visible=!(immuneT>0&&Math.sin(time*18)>0);
- const sw=running&&!inTank?Math.sin(time*11)*.85:0,L=player.userData;
- L.armL.rotation.x=inTank?-.5:sw;L.armR.rotation.x=inTank?-.5:-sw;
- L.legL.rotation.x=inTank?-.4:-sw;L.legR.rotation.x=inTank?-.4:sw;
- if(py>0){L.legL.rotation.x=-.9;L.legR.rotation.x=.5;L.armL.rotation.x=-2.4;L.armR.rotation.x=-2.4}
- const E=enemy.userData,esw=Math.sin(time*11+1)*.85;
- if(state=='over'){endT+=dt;const k=player.userData.kind;
-   if(k=='mine'){player.position.y=Math.max(0,Math.sin(Math.min(endT*2,Math.PI))*2.2);player.rotation.x=-Math.min(endT*3,1.5)}
-   else{enemy.position.z=Math.max(1.2,enemy.position.z-endT*dt*4);enemy.position.x=px;
-     if(endT>1.2){player.rotation.x=-1.45;player.position.z+=dt*3.2;enemy.position.z+=dt*3.2;
-       E.armL.rotation.x=-1.5;E.armR.rotation.x=-1.5}}
- }else{const ez=inTank?10.5:4.8; // enemy falls far behind the tank
-   enemy.position.z+=(ez+Math.sin(time*2)*.25-enemy.position.z)*Math.min(1,dt*1.2);
-   enemy.position.x=px*.55;
-   E.armL.rotation.x=esw;E.armR.rotation.x=-esw;E.legL.rotation.x=-esw;E.legR.rotation.x=esw}
-
- const move=running?speed*dt:0;
- grassT.offset.y+=move/7.5;dirtT.offset.y+=move/7;
- const biome=Math.floor(time/25)%4;
- scenery.forEach(o=>{o.position.z+=move;if(o.position.z>18)o.position.z-=240;
-   if(o.userData.crown){o.userData.crown.rotation.z=Math.sin(time*1.6+o.userData.ph)*.045;
-     o.userData.crown.rotation.x=Math.cos(time*1.3+o.userData.ph)*.03}
-   const k=o.userData.kind;
-   o.visible=k=='tree'||k=='bush'?biome!=3:k=='cactus'?biome==3:k=='house'?biome==2:true});
- mountains.forEach(o=>{o.position.z+=move*.25;if(o.position.z>35)o.position.z-=200;o.visible=biome==1});
- clouds.forEach(o=>{o.position.z+=move*.15+dt*.6;if(o.position.z>25)o.position.z=-170});
- birds.forEach((b,i)=>{b.position.x+=dt*7;b.position.z+=move*.2;
-   const f=Math.sin(time*10+i)*.75;b.userData.w1.rotation.z=f;b.userData.w2.rotation.z=-f;
-   if(b.position.x>65){b.position.x=-65;b.position.z=-45-Math.random()*40}});
- for(let i=items.length-1;i>=0;i--){const o=items[i],prevZ=o.position.z,t=o.userData.type;
-   o.position.z+=move;
-   if(o.userData.lamp)o.userData.lamp.material.color.setHex(Math.sin(time*7)>0?0xff2222:0x550000);
-   if(t=='food'||t=='ammo'||t=='fuel')o.rotation.y+=dt*3;
-   // magnet: pickups near the soldier fly to him, so they are never missed
-   if(running&&(t=='food'||t=='ammo'||t=='fuel')&&o.position.z>-7&&o.position.z<1.5){
-     o.position.x+=(px-o.position.x)*Math.min(1,dt*7);
-     o.position.y+=((inTank?1.6:.4)-o.position.y)*Math.min(1,dt*7)}
-   const reach=t=='tank'?1.9:1.35;
-   if(running&&!o.userData.hit&&prevZ<0.95&&o.position.z>=-0.95&&Math.abs(px-o.position.x)<reach){
-     o.userData.hit=true;
-     if(t=='food'){food++;const was=health;health=Math.min(100,health+26);
-       if(health>=100&&was<100&&lives<3){lives++;note('❤️ صحت پوری! ایک موقع بڑھ گیا: '+lives)}
-       scene.remove(o);items.splice(i,1);continue}
-     if(t=='ammo'){ammo+=5;scene.remove(o);items.splice(i,1);continue}
-     if(t=='fuel'){if(inTank){tankT+=18;note('⛽ ایندھن ملا! ٹینک اور چلے گا')}else note('⛽ ایندھن ملا');
-       scene.remove(o);items.splice(i,1);continue}
-     if(t=='tank'&&!inTank){tankT=45;note('🪖 ٹینک مل گیا!');scene.remove(o);items.splice(i,1);continue}
-     if(inTank){if(t=='mine')boomFx(o.position.x,0,1.6); // tank crushes everything
-       scene.remove(o);items.splice(i,1);continue}
-     if(t=='mine'&&py<.6&&immuneT<=0){shake=.8;boomFx(px,0);health=0;endGame('mine');continue}
-     if(t=='net'&&duck<=0&&py<.4)hurt(14);
-     if((t=='wall'||t=='crate'||t=='sand')&&py<.8)hurt(16);
-   }
-   if(o.position.z>14){scene.remove(o);items.splice(i,1)}}
-
- const cyc=(time/32)%4,i0=Math.floor(cyc),i1=(i0+1)%4,f=cyc-i0,A=phases[i0],B=phases[i1];
- const mix=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),f);
- scene.background=mix(A[0],B[0]);scene.fog.color.copy(mix(A[1],B[1]));
- sun.color.copy(mix(A[2],B[2]));sun.intensity=A[3]+(B[3]-A[3])*f;
- stars.material.opacity=A[5]+(B[5]-A[5])*f;
- const bf=(time%25)/25;
- groundMat.color.copy(mix(biomeTint[biome],biomeTint[(biome+1)%4]));
- if(bf<.85)groundMat.color.setHex(biomeTint[biome]);
- groundMat.color.multiply(mix(A[4],B[4]));
-
- hp.style.width=health+'%';
- info.textContent='🏃 '+Math.floor(dist)+'m   🍞 '+food+'   🔫 '+ammo+'   ❤️ '+Math.ceil(health)+'   ⭐ موقع: '+lives+(inTank?'   🪖 ٹینک: '+Math.ceil(tankT)+'s':'');
- cam.position.set(px*.55+(shake?(Math.random()-.5)*shake:0),(inTank?5:4.3)+(shake?(Math.random()-.5)*shake:0),inTank?10:8.9);
- cam.lookAt(px*.7,1.6,-12);
- ren.render(scene,cam)}
+function animate(){requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.05);time+=dt;
+if(state=='count'){countT+=dt;if(countT>0.85){countT=0;count--;
+msg.textContent=count>0?count:'GO!';if(count<0){state='run';msg.textContent=''}}}
+if(noteT>0){noteT-=dt;if(noteT<=0&&state=='run')msg.innerHTML=''}
+const running=state=='run';immuneT=Math.max(0,immuneT-dt);
+if(running){speed=13+Math.min(7,time/180*1.4)+(tankT>0?4:0);dist+=speed*dt;
+if(tankT<=0)health-=dt*1.15;
+if(health<=0){health=0;endGame('caught')}
+spawnT-=dt;if(spawnT<=0){makeItem();spawnT=1.5+R()*1.1}
+tankSpawnT-=dt;if(tankSpawnT<=0&&tankT<=0){makeItem('tank');tankSpawnT=70}
+if(tankT>0){tankT-=dt; // fuel burns fast
+if(tankT<=0){tankT=0;tank.visible=false;note('⛽ ایندھن ختم! دشمن واپس آ رہا ہے')}}}
+px+=(lane*2.3-px)*Math.min(1,dt*9);
+if(vy||py>0){py+=vy*dt;vy-=23*dt;if(py<=0){py=0;vy=0}}
+duck=Math.max(0,duck-dt);fallT=Math.max(0,fallT-dt);shake=Math.max(0,shake-dt);
+const inTank=tankT>0;
+tank.visible=inTank;tank.position.set(px,Math.sin(time*22)*.03,0);
+tank.rotation.z=(lane*2.3-px)*-.06;
+player.position.set(px,inTank?.95:py,inTank?.5:0); // waist inside the tank
+player.rotation.x=fallT>0?-Math.sin(fallT/.75*Math.PI)*1.25:(duck>0&&!inTank?.55:0);
+player.scale.y=1.15*(duck>0&&!inTank?.68:1);
+player.visible=!(immuneT>0&&Math.sin(time*18)>0);
+const sw=running&&!inTank?Math.sin(time*11)*.85:0,L=player.userData;
+L.armL.rotation.x=inTank?-.5:sw;L.armR.rotation.x=inTank?-.5:-sw;
+L.legL.rotation.x=inTank?-.4:-sw;L.legR.rotation.x=inTank?-.4:sw;
+if(py>0){L.legL.rotation.x=-.9;L.legR.rotation.x=.5;L.armL.rotation.x=-2.4;L.armR.rotation.x=-2.4}
+const E=enemy.userData,esw=Math.sin(time*11+1)*.85;
+if(state=='over'){endT+=dt;const k=player.userData.kind;
+if(k=='mine'){player.position.y=Math.max(0,Math.sin(Math.min(endT*2,Math.PI))*2.2);
+player.rotation.x=-Math.min(endT*3,1.5)}
+else{enemy.position.z=Math.max(1.2,enemy.position.z-dt*4);enemy.position.x=px;
+if(endT>1.2){player.rotation.x=-1.45;player.position.z+=dt*3.2;enemy.position.z+=dt*3.2;
+E.armL.rotation.x=-1.5;E.armR.rotation.x=-1.5}}}
+else{const ez=inTank?11:5.9; // falls behind tank, runs back when fuel ends
+enemy.position.z+=(ez+Math.sin(time*2)*.25-enemy.position.z)*Math.min(1,dt*(inTank?.7:1.6));
+enemy.position.x=px*.55+1.2;
+E.armL.rotation.x=esw;E.armR.rotation.x=-esw;E.legL.rotation.x=-esw;E.legR.rotation.x=esw}
+const move=running?speed*dt:0;
+dustT-=dt;
+if(running&&dustT<=0){dustT=inTank?.05:.14;
+const d=dust.find(o=>o.life<=0);
+if(d){d.life=.7;d.m.position.set(px+(R()-.5)*(inTank?1.6:.4),.25,inTank?2.1:.5);
+d.m.scale.setScalar(inTank?1.6:.8)}}
+dust.forEach(d=>{if(d.life>0){d.life-=dt;d.m.position.z+=move*.7;d.m.position.y+=dt*.8;
+d.m.scale.multiplyScalar(1+dt*1.6);d.m.material.opacity=Math.max(0,d.life)*.4}});
+grassT.offset.y+=move/7.5;dirtT.offset.y+=move/7;
+const biome=Math.floor(time/25)%4;
+scenery.forEach(o=>{o.position.z+=move;if(o.position.z>18)o.position.z-=240;
+if(o.userData.crown){o.userData.crown.rotation.z=Math.sin(time*1.6+o.userData.ph)*.045;
+o.userData.crown.rotation.x=Math.cos(time*1.3+o.userData.ph)*.03}
+const k=o.userData.kind;
+o.visible=k=='tree'||k=='bush'?biome!=3:k=='cactus'?biome==3:k=='house'?biome==2:true});
+mountains.forEach(o=>{o.position.z+=move*.25;if(o.position.z>35)o.position.z-=200;o.visible=biome==1});
+clouds.forEach(o=>{o.position.z+=move*.15+dt*.6;if(o.position.z>25)o.position.z=-170});
+birds.forEach((b,i)=>{b.position.x+=dt*7;b.position.z+=move*.2;
+const f=Math.sin(time*10+i)*.75;b.userData.w1.rotation.z=f;b.userData.w2.rotation.z=-f;
+if(b.position.x>65){b.position.x=-65;b.position.z=-45-R()*40}});
+for(let i=items.length-1;i>=0;i--){const o=items[i],prevZ=o.position.z,t=o.userData.type;
+o.position.z+=move;
+if(o.userData.lamp)o.userData.lamp.material.color.setHex(Math.sin(time*7)>0?0xff2222:0x550000);
+if(t=='food'||t=='ammo'||t=='fuel')o.rotation.y+=dt*3;
+// magnet ONLY when soldier is in the same lane as the pickup
+const sameLane=Math.abs(px-o.userData.laneX)<1.15;
+if(running&&sameLane&&(t=='food'||t=='ammo'||t=='fuel')&&o.position.z>-7&&o.position.z<1.5){
+o.position.x+=(px-o.position.x)*Math.min(1,dt*7);
+o.position.y+=((inTank?1.4:.4)-o.position.y)*Math.min(1,dt*7)}
+const reach=t=='tank'?1.9:1.18;
+if(running&&!o.userData.hit&&prevZ<0.95&&o.position.z>=-0.95&&Math.abs(px-o.position.x)<reach){
+o.userData.hit=true;
+if(t=='food'){food++;const was=health;health=Math.min(100,health+26);
+if(health>=100&&was<100&&lives<3){lives++;note('❤️ صحت پوری! موقع بڑھ گیا: '+lives)}
+scene.remove(o);items.splice(i,1);continue}
+if(t=='ammo'){ammo+=5;scene.remove(o);items.splice(i,1);continue}
+if(t=='fuel'){if(inTank){tankT=Math.min(TANK_MAX,tankT+12);note('⛽ ایندھن ملا!')}else note('⛽ ایندھن ملا');
+scene.remove(o);items.splice(i,1);continue}
+if(t=='tank'&&!inTank){tankT=TANK_MAX;note('🪖 ٹینک مل گیا!');scene.remove(o);items.splice(i,1);continue}
+if(inTank){if(t=='mine')boomFx(o.position.x,0,1.6);
+scene.remove(o);items.splice(i,1);continue}
+if(t=='mine'&&py<.6&&immuneT<=0){shake=.8;boomFx(px,0);health=0;endGame('mine');continue}
+if(t=='net'&&duck<=0&&py<.4)hurt(14);
+if((t=='wall'||t=='crate'||t=='sand')&&py<.8)hurt(16)}
+if(o.position.z>14){scene.remove(o);items.splice(i,1)}}
+const cyc=(time/32)%4,i0=Math.floor(cyc),i1=(i0+1)%4,f=cyc-i0,A=phases[i0],B=phases[i1];
+const mix=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),f);
+scene.background=mix(A[0],B[0]);scene.fog.color.copy(mix(A[1],B[1]));
+sun.color.copy(mix(A[2],B[2]));sun.intensity=A[3]+(B[3]-A[3])*f;
+stars.material.opacity=A[5]+(B[5]-A[5])*f;
+const bf=(time%25)/25;
+groundMat.color.copy(mix(biomeTint[biome],biomeTint[(biome+1)%4]));
+if(bf<.85)groundMat.color.setHex(biomeTint[biome]);
+groundMat.color.multiply(mix(A[4],B[4]));
+hp.style.width=health+'%';
+fuelWrap.style.display=inTank?'block':'none';
+fuelEl.style.width=(tankT/TANK_MAX*100)+'%';
+info.textContent='🏃 '+Math.floor(dist)+'m 🍞 '+food+' 🔫 '+ammo+' ❤️ '+Math.ceil(health)+' ⭐ موقع: '+lives;
+cam.position.set(px*.55+(shake?(R()-.5)*shake:0),(inTank?5:4.3)+(shake?(R()-.5)*shake:0),inTank?10:8.9);
+cam.lookAt(px*.7,1.6,-12);
+ren.render(scene,cam)}
 animate();
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;
+cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 </script></body></html>
